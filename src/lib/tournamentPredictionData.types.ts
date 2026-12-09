@@ -55,6 +55,7 @@ export interface TournamentPrediction {
   eventName: string;
   startDate: string;
   sourceUrl: string;
+  sourceLabel?: string;
   sourceSha256: string;
   snapshot: {
     fetchedAt: string;

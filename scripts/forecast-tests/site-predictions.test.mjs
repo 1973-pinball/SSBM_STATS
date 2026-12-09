@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import {
-  prependTournament, readGeneratedCatalog, selectTrainingCorpus, siteRoutingForEvent, validatePublishedSeedMapping, validateEvaluationRun,
+  currentPlayersFromManifest, prependTournament, readGeneratedCatalog, selectTrainingCorpus,
+  selectTrainingCorpusForTarget, siteRoutingForEvent, validatePublishedSeedMapping, validateEvaluationRun,
 } from "../build-site-predictions.mjs";
 
 const GENERATED_PATH = new URL("../../src/lib/tournamentPredictionData.ts", import.meta.url);
@@ -22,6 +23,7 @@ const BASE_MATCH_IDS = [
 
 const catalog = readGeneratedCatalog(readFileSync(GENERATED_PATH, "utf8"));
 const tournament = catalog.tournaments.find((item) => item.id === "startgg:event:1503439");
+const blitzBox = catalog.tournaments.find((item) => item.id === "parrygg:event:blitz-box-01a1c611:melee-singles");
 
 test("site generation rejects modified evaluation scores or predictions", () => {
   const datasetSha256 = "d".repeat(64);
@@ -71,9 +73,16 @@ test("training stops at the earlier snapshot or event start and excludes the tar
   const earlierSnapshot = { ...bundle, provenance: { fetchedAt: new Date(1500 * 1000).toISOString() } };
   assert.equal(selectTrainingCorpus(dataset, earlierSnapshot).cutoff, 1500);
   assert.throws(() => selectTrainingCorpus({ events: [], sets: [] }, bundle), /No historical training corpus/);
+  assert.equal(selectTrainingCorpusForTarget(dataset, {
+    fetchedAt: new Date(1500 * 1000).toISOString(), eventStart: new Date(2000 * 1000).toISOString(),
+  }).cutoff, 1500);
 });
 
-test("Platfight uses its reviewed routing and unknown events disclose the template assumption", () => {
+test("published events use their reviewed routing and unknown events disclose the template assumption", () => {
+  const blitz = siteRoutingForEvent("parrygg:event:blitz-box-01a1c611:melee-singles");
+  assert.equal(blitz.routing.id, "blitz-box-2026-published-top16-top8-v1");
+  assert.equal(blitz.routingEvidence, "published");
+  assert.match(blitz.explanation, /published Parry double-elimination routing/);
   const platfight = siteRoutingForEvent("startgg:event:1661592");
   assert.equal(platfight.routing.sourceEventId, "1661592");
   assert.equal(platfight.routingEvidence, "published");
@@ -82,6 +91,20 @@ test("Platfight uses its reviewed routing and unknown events disclose the templa
   const unknown = siteRoutingForEvent("startgg:event:999999");
   assert.equal(unknown.routingEvidence, "assumed-template");
   assert.match(unknown.explanation, /has not been verified/);
+});
+
+test("Parry manifest players resolve historical identities and preserve unseen players", () => {
+  const players = Array.from({ length: 16 }, (_, index) => ({
+    seed: index + 1,
+    name: index ? `Player ${index + 1}` : "Known",
+    historicalTag: index ? `Player ${index + 1}` : "Known Alias",
+  }));
+  const resolved = currentPlayersFromManifest({
+    aliases: [{ tag: "Known Alias", playerId: "startgg:player:42", eventIds: ["one"] }],
+  }, { schemaVersion: 1, id: "parrygg:event:test:event", players });
+  assert.equal(resolved[0].id, "startgg:player:42");
+  assert.equal(resolved[1].id, "parrygg:player:player-2");
+  assert.deepEqual(resolved.map((player) => player.seed), Array.from({ length: 16 }, (_, index) => index + 1));
 });
 
 test("Platfight requires the reviewed root-to-Top-24 seed mapping", () => {
@@ -96,11 +119,16 @@ test("Platfight requires the reviewed root-to-Top-24 seed mapping", () => {
   assert.throws(() => validatePublishedSeedMapping(changed, root), /review the published routing/);
 });
 
-test("generated site catalog retains Riptide and gives every tournament all six models", () => {
+test("generated site catalog defaults to Blitz Box, retains Riptide, and gives every tournament all six models", () => {
   assert.equal(catalog.schemaVersion, 1);
   assert.ok(Number.isFinite(Date.parse(catalog.generatedAt)));
   assert.ok(catalog.tournaments.length >= 1);
   assert.equal(new Set(catalog.tournaments.map((item) => item.id)).size, catalog.tournaments.length);
+  assert.ok(blitzBox, "Blitz Box must be available");
+  assert.equal(catalog.tournaments[0], blitzBox, "Blitz Box must be the dropdown default");
+  assert.equal(blitzBox.name, "Blitz Box");
+  assert.equal(blitzBox.sourceLabel, "Parry.gg source");
+  assert.equal(blitzBox.scenario.routingEvidence, "published");
   assert.ok(tournament, "the saved Riptide forecast must remain available");
   assert.equal(tournament.id, "startgg:event:1503439");
   assert.equal(tournament.name, "Riptide 2026");

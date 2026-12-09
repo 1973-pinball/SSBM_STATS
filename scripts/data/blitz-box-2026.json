@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "id": "parrygg:event:blitz-box-01a1c611:melee-singles",
+  "name": "Blitz Box",
+  "eventName": "Melee Singles",
+  "startDate": "2026-12-20",
+  "startAt": "2026-12-20T11:00:00-05:00",
+  "sourceUrl": "https://parry.gg/blitz-box-01a1c611/melee-singles/main/bracket",
+  "sourceLabel": "Parry.gg source",
+  "snapshot": {
+    "fetchedAt": "2026-12-09T07:56:01.000Z",
+    "state": "REGISTRATION_OPEN",
+    "entrantCount": 130
+  },
+  "routingId": "blitz-box-2026-published-top16-top8-v1",
+  "players": [
+    { "seed": 1, "name": "Zain", "historicalTag": "Zain" },
+    { "seed": 2, "name": "Hungrybox", "historicalTag": "Hungrybox" },
+    { "seed": 3, "name": "Wizzrobe", "historicalTag": "Wizzrobe" },
+    { "seed": 4, "name": "moky", "historicalTag": "moky" },
+    { "seed": 5, "name": "Krudo", "historicalTag": "Krudo" },
+    { "seed": 6, "name": "Magi", "historicalTag": "Magi" },
+    { "seed": 7, "name": "Ultra", "historicalTag": "Ultra", "sourcePlayerId": "2078335" },
+    { "seed": 8, "name": "Aklo", "historicalTag": "Aklo" },
+    { "seed": 9, "name": "KoDoRiN", "historicalTag": "KoDoRiN" },
+    { "seed": 10, "name": "Axe", "historicalTag": "Axe" },
+    { "seed": 11, "name": "plup", "historicalTag": "plup" },
+    { "seed": 12, "name": "Zanya", "historicalTag": "Zanya" },
+    { "seed": 13, "name": "n0ne", "historicalTag": "n0ne" },
+    { "seed": 14, "name": "JChu", "historicalTag": "JChu" },
+    { "seed": 15, "name": "Dial M", "historicalTag": "Dial M" },
+    { "seed": 16, "name": "OG Kid", "historicalTag": "OG Kid" }
+  ],
+  "evidence": [
+    {
+      "url": "https://parry.gg/box",
+      "description": "Official event page, date, registration state, entrant count, and event details."
+    },
+    {
+      "url": "https://parry.gg/blitz-box-01a1c611/melee-singles/main/bracket",
+      "description": "Published seeded double-elimination bracket and dependency graph."
+    }
+  ]
+}

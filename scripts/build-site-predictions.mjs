@@ -7,10 +7,12 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { fitBasicModels, initialSeedIndex } from "./lib/forecast/baselines.mjs";
 import {
+  BLITZ_BOX_2026_TOP16_TOP8_ROUTING,
   PLATFIGHT_2026_TOP16_TOP8_ROUTING,
   projectSeededBracket,
   RIPTIDE_TOP16_TOP8_ROUTING,
 } from "./lib/forecast/bracket-projection.mjs";
+import { normalizeComparisonTag } from "./lib/forecast/dataset.mjs";
 import { fitDynamicBradleyTerryModel } from "./lib/forecast/dynamic-bradley-terry.mjs";
 import { eventTimeBounds } from "./lib/forecast/evaluation.mjs";
 import { fitGlicko2Model } from "./lib/forecast/glicko2.mjs";
@@ -104,11 +106,12 @@ function parseArgs(argv) {
   const options = { root: FORECAST_ROOT, output: OUTPUT };
   for (let index = 0; index < argv.length; index++) {
     const key = argv[index];
-    if (!["--root", "--output", "--bundle", "--event"].includes(key)) throw new Error(`Unknown option ${key}`);
+    if (!["--root", "--output", "--bundle", "--event", "--manifest"].includes(key)) throw new Error(`Unknown option ${key}`);
     const value = argv[++index];
     if (!value || value.startsWith("--")) throw new Error(`${key} needs a value`);
     options[key.slice(2)] = key === "--event" ? value : path.resolve(value);
   }
+  if (options.bundle && options.manifest) throw new Error("Choose --bundle or --manifest, not both");
   return options;
 }
 
@@ -149,13 +152,21 @@ export function prependTournament(existing, tournament) {
 }
 
 export function selectTrainingCorpus(dataset, bundle) {
-  const fetchedAt = Date.parse(bundle.provenance?.fetchedAt) / 1000;
-  const eventStart = bundle.event?.startAt;
-  if (!Number.isFinite(fetchedAt)) throw new Error("Upcoming source snapshot needs a valid timestamp");
-  if (!Number.isFinite(eventStart) || eventStart <= 0) throw new Error("Upcoming event needs a valid start time");
-  const cutoff = Math.min(fetchedAt, eventStart);
-  const targetId = `startgg:event:${bundle.event.id}`;
-  const events = dataset.events.filter((event) => event.id !== targetId && event.eligible === true
+  return selectTrainingCorpusForTarget(dataset, {
+    fetchedAt: bundle.provenance?.fetchedAt,
+    eventStart: bundle.event?.startAt,
+    targetEventIds: [`startgg:event:${bundle.event?.id}`],
+  });
+}
+
+export function selectTrainingCorpusForTarget(dataset, { fetchedAt, eventStart, targetEventIds = [] }) {
+  const fetchedAtSeconds = typeof fetchedAt === "number" ? fetchedAt : Date.parse(fetchedAt) / 1000;
+  const eventStartSeconds = typeof eventStart === "number" ? eventStart : Date.parse(eventStart) / 1000;
+  const excludedEventIds = new Set(targetEventIds);
+  if (!Number.isFinite(fetchedAtSeconds)) throw new Error("Upcoming source snapshot needs a valid timestamp");
+  if (!Number.isFinite(eventStartSeconds) || eventStartSeconds <= 0) throw new Error("Upcoming event needs a valid start time");
+  const cutoff = Math.min(fetchedAtSeconds, eventStartSeconds);
+  const events = dataset.events.filter((event) => !excludedEventIds.has(event.id) && event.eligible === true
     && eventTimeBounds(event).trainingEnd != null && eventTimeBounds(event).trainingEnd < cutoff);
   const eventIds = new Set(events.map((event) => event.id));
   const sets = dataset.sets.filter((set) => set.eligible === true && eventIds.has(set.eventId));
@@ -164,6 +175,14 @@ export function selectTrainingCorpus(dataset, bundle) {
 }
 
 export function siteRoutingForEvent(eventId) {
+  if (eventId === "parrygg:event:blitz-box-01a1c611:melee-singles") {
+    return {
+      routing: BLITZ_BOX_2026_TOP16_TOP8_ROUTING,
+      label: "Published Top-16 seed projection",
+      routingEvidence: "published",
+      explanation: "Current seeds 1–16 are assumed to survive the earlier rounds and occupy their projected Top-16 slots; model favorites then advance through Blitz Box's published Parry double-elimination routing.",
+    };
+  }
   if (eventId === "startgg:event:1661592") {
     return {
       routing: PLATFIGHT_2026_TOP16_TOP8_ROUTING,
@@ -248,6 +267,51 @@ function currentPlayers(bundle, rootPhase) {
   }).sort((a, b) => a.seed - b.seed);
 }
 
+function stableSourceSlug(value) {
+  return String(value).normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "player";
+}
+
+export function currentPlayersFromManifest(dataset, manifest) {
+  if (manifest?.schemaVersion !== 1 || typeof manifest.id !== "string" || !manifest.id.startsWith("parrygg:event:")
+      || !Array.isArray(manifest.players) || manifest.players.length !== 16) {
+    throw new Error("A Parry prediction manifest needs an ID and exactly 16 players");
+  }
+  const seedSet = new Set(manifest.players.map((player) => player.seed));
+  if (seedSet.size !== 16 || [...seedSet].some((seed) => !Number.isInteger(seed) || seed < 1 || seed > 16)) {
+    throw new Error("Parry prediction players need unique seeds 1 through 16");
+  }
+  const aliasesByTag = new Map();
+  for (const alias of dataset.aliases ?? []) {
+    const tag = normalizeComparisonTag(alias.tag);
+    if (!aliasesByTag.has(tag)) aliasesByTag.set(tag, new Map());
+    const players = aliasesByTag.get(tag);
+    const count = Array.isArray(alias.eventIds) ? alias.eventIds.length : 0;
+    players.set(alias.playerId, Math.max(players.get(alias.playerId) ?? 0, count));
+  }
+  return [...manifest.players].sort((a, b) => a.seed - b.seed).map((player) => {
+    if (typeof player.name !== "string" || !player.name.trim()) throw new Error(`Seed ${player.seed} needs a display name`);
+    const requestedId = player.sourcePlayerId ? `startgg:player:${player.sourcePlayerId}` : null;
+    const matches = [...(aliasesByTag.get(normalizeComparisonTag(player.historicalTag ?? player.name)) ?? new Map())]
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "en"));
+    let id = requestedId;
+    if (requestedId && !matches.some(([candidate]) => candidate === requestedId)) {
+      throw new Error(`Seed ${player.seed} (${player.name}) does not match historical player ${requestedId}`);
+    }
+    if (!id && matches.length === 1) id = matches[0][0];
+    if (!id && matches.length > 1 && matches[0][1] > matches[1][1]) id = matches[0][0];
+    if (!id && matches.length > 1) {
+      throw new Error(`Seed ${player.seed} (${player.name}) matches multiple historical player IDs; set sourcePlayerId`);
+    }
+    id ??= `parrygg:player:${stableSourceSlug(player.name)}`;
+    return {
+      id,
+      name: player.name.trim(),
+      seed: player.seed,
+      entrantId: `parrygg:entrant:${stableSourceSlug(manifest.id)}:${player.seed}`,
+    };
+  });
+}
+
 function missingRootPools(bundle, rootPhase) {
   const groups = bundle.phaseGroups.filter((group) => String(group.phase?.id) === rootPhase.phaseId);
   const groupsWithSets = new Set(bundle.sets.map((set) => String(set.phaseGroup?.id)));
@@ -315,7 +379,7 @@ function cleanProjection(model, projection, evaluation, eventId) {
 
 async function main(options) {
   const latest = await verifiedJson(path.join(options.root, "latest.json"), null, "dataset manifest");
-  const bracketManifest = options.bundle ? null
+  const bracketManifest = options.bundle || options.manifest ? null
     : await verifiedJson(path.join(options.root, "latest-bracket-report.json"), null, "bracket manifest");
   const evaluationManifest = await verifiedJson(path.join(options.root, "latest-evaluation.json"), null, "evaluation manifest");
   const datasetPath = safeArtifactPath(latest.dataset, /^datasets\/[a-f0-9]{64}\/dataset\.json$/, "dataset", options.root);
@@ -324,31 +388,87 @@ async function main(options) {
       || evaluationManifest.sourceDatasetSha256 !== latest.sha256) {
     throw new Error("Bracket, evaluation, and historical dataset manifests do not share one dataset hash");
   }
-  const bundlePath = options.bundle ?? safeArtifactPath(`raw/${bracketManifest.sourceSha256}.json`,
-    /^raw\/[a-f0-9]{64}\.json$/, "source bundle", options.root);
-  const bundleBody = await readFile(bundlePath, "utf8");
-  const sourceSha256 = digest(bundleBody);
-  if (bracketManifest && sourceSha256 !== bracketManifest.sourceSha256) throw new Error("Upcoming source bundle hash mismatch");
-  const bundle = JSON.parse(bundleBody);
-  const eventId = `startgg:event:${bundle.event.id}`;
-  if (options.event && ![String(bundle.event.id), eventId, bundle.event.slug].includes(options.event)) {
-    throw new Error(`Requested event ${options.event} does not match source bundle ${eventId}`);
-  }
   const comparison = await readEvaluation(options.root, evaluationManifest, latest.sha256);
-
-  const { events, sets, cutoff } = selectTrainingCorpus(dataset, bundle);
-
-  const rootPhase = selectRootFullFieldSeedPhase(bundle);
-  validatePublishedSeedMapping(bundle, rootPhase);
-  const players = currentPlayers(bundle, rootPhase);
+  let target;
+  if (options.manifest) {
+    const manifestBody = await readFile(options.manifest, "utf8");
+    const manifest = JSON.parse(manifestBody);
+    if (typeof manifest.startDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(manifest.startDate)
+        || typeof manifest.startAt !== "string" || !Number.isFinite(Date.parse(manifest.startAt))
+        || typeof manifest.sourceUrl !== "string" || !manifest.sourceUrl.startsWith("https://")
+        || typeof manifest.snapshot?.fetchedAt !== "string" || !Number.isFinite(Date.parse(manifest.snapshot.fetchedAt))
+        || !Number.isInteger(manifest.snapshot?.entrantCount) || manifest.snapshot.entrantCount < 16) {
+      throw new Error("Parry prediction manifest has invalid event or snapshot metadata");
+    }
+    if (options.event && ![manifest.id, manifest.name].includes(options.event)) {
+      throw new Error(`Requested event ${options.event} does not match source manifest ${manifest.id}`);
+    }
+    const scenario = siteRoutingForEvent(manifest.id);
+    if (manifest.routingId !== scenario.routing.id) throw new Error("Parry prediction manifest routing has not been reviewed");
+    const training = selectTrainingCorpusForTarget(dataset, {
+      fetchedAt: manifest.snapshot.fetchedAt,
+      eventStart: manifest.startAt,
+      targetEventIds: [manifest.id],
+    });
+    target = {
+      ...training,
+      eventId: manifest.id,
+      sourceSha256: digest(manifestBody),
+      players: currentPlayersFromManifest(dataset, manifest),
+      scenario,
+      missing: { missingPoolNames: [], missingEntrantCount: 0 },
+      metadata: {
+        name: manifest.name,
+        eventName: manifest.eventName,
+        startDate: manifest.startDate,
+        sourceUrl: manifest.sourceUrl,
+        ...(manifest.sourceLabel ? { sourceLabel: manifest.sourceLabel } : {}),
+        snapshot: { ...manifest.snapshot, fetchedAt: new Date(manifest.snapshot.fetchedAt).toISOString() },
+      },
+      sourceDescription: "published Parry bracket",
+    };
+  } else {
+    const bundlePath = options.bundle ?? safeArtifactPath(`raw/${bracketManifest.sourceSha256}.json`,
+      /^raw\/[a-f0-9]{64}\.json$/, "source bundle", options.root);
+    const bundleBody = await readFile(bundlePath, "utf8");
+    const sourceSha256 = digest(bundleBody);
+    if (bracketManifest && sourceSha256 !== bracketManifest.sourceSha256) throw new Error("Upcoming source bundle hash mismatch");
+    const bundle = JSON.parse(bundleBody);
+    const eventId = `startgg:event:${bundle.event.id}`;
+    if (options.event && ![String(bundle.event.id), eventId, bundle.event.slug].includes(options.event)) {
+      throw new Error(`Requested event ${options.event} does not match source bundle ${eventId}`);
+    }
+    const training = selectTrainingCorpus(dataset, bundle);
+    const rootPhase = selectRootFullFieldSeedPhase(bundle);
+    validatePublishedSeedMapping(bundle, rootPhase);
+    target = {
+      ...training,
+      eventId,
+      sourceSha256,
+      players: currentPlayers(bundle, rootPhase),
+      scenario: siteRoutingForEvent(eventId),
+      missing: missingRootPools(bundle, rootPhase),
+      metadata: {
+        name: bundle.event.tournament?.name ?? bundle.event.name,
+        eventName: bundle.event.name,
+        startDate: new Date(bundle.event.startAt * 1000).toISOString().slice(0, 10),
+        sourceUrl: `https://www.start.gg/${bundle.event.slug}`,
+        snapshot: {
+          fetchedAt: new Date(bundle.provenance.fetchedAt).toISOString(),
+          state: bundle.event.state,
+          entrantCount: bundle.entrants.length,
+        },
+      },
+      sourceDescription: "Start.gg bracket",
+    };
+  }
+  const { eventId, sourceSha256, players, scenario, missing, metadata, sourceDescription,
+    events, sets, cutoff } = target;
   const historicalSeeds = initialSeedIndex(dataset, { allowHistorical: true });
   const combinedSeedIndex = { ...historicalSeeds, seeds: new Map(historicalSeeds.seeds) };
-  for (const seed of rootPhase.seeds) {
-    combinedSeedIndex.seeds.set(`startgg:entrant:${seed.entrantId}`, seed.seedNum);
-  }
+  for (const player of players) combinedSeedIndex.seeds.set(player.entrantId, player.seed);
   const fittedModels = modelSuite({ events, sets, cutoff, seedIndex: combinedSeedIndex });
   const fittedById = new Map(fittedModels.map((model) => [model.id, model]));
-  const scenario = siteRoutingForEvent(eventId);
   const evaluation = new Map(comparison.outOfSample.models.map((row) => [row.id, {
     ...row.scores,
     events: comparison.outOfSample.folds.length,
@@ -370,19 +490,10 @@ async function main(options) {
     });
     return cleanProjection(model, projection, evaluation, eventId);
   }).map(({ eventId: _eventId, ...projection }) => projection);
-  const missing = missingRootPools(bundle, rootPhase);
   const tournament = {
     id: eventId,
-    name: bundle.event.tournament?.name ?? bundle.event.name,
-    eventName: bundle.event.name,
-    startDate: new Date(bundle.event.startAt * 1000).toISOString().slice(0, 10),
-    sourceUrl: `https://www.start.gg/${bundle.event.slug}`,
+    ...metadata,
     sourceSha256,
-    snapshot: {
-      fetchedAt: new Date(bundle.provenance.fetchedAt).toISOString(),
-      state: bundle.event.state,
-      entrantCount: bundle.entrants.length,
-    },
     scenario: {
       kind: "seed-projected-top-16",
       label: scenario.label,
@@ -401,9 +512,9 @@ async function main(options) {
     players: players.map(({ entrantId: _entrantId, ...player }) => player),
     models: projections,
     caveats: [
-      "Experimental seed projection, not a confirmed later-round Start.gg bracket or full-field simulation.",
+      `Experimental seed projection, not a full-field simulation of the ${sourceDescription}.`,
       "Later opponents are inferred by advancing each model's local favorite; percentages are raw conditional set estimates, not title odds or confidence intervals.",
-      `The source labels this event ${bundle.event.state}; entrants or routing can change after the snapshot.`,
+      `The source labels this event ${metadata.snapshot.state}; entrants or routing can change after the snapshot.`,
       `${events.length} prior events and ${sets.length} eligible sets supply the training data; historical seed availability is assumed.`,
       "Character is not a feature, and historical seed value is supported only by the separately labeled sensitivity.",
     ],
