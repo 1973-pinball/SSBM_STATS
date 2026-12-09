@@ -92,6 +92,24 @@ export const RIPTIDE_TOP16_TOP8_ROUTING = deepFreeze({
 });
 
 /**
+ * Blitz Box's published 128-player Parry bracket contracts to this standard
+ * Top-16 route when the current seeds 1–16 are assumed to survive the earlier
+ * rounds. The source exposes the full winners/losers dependency graph and the
+ * numbered field directly on the public bracket page.
+ */
+export const BLITZ_BOX_2026_TOP16_TOP8_ROUTING = deepFreeze({
+  ...RIPTIDE_TOP16_TOP8_ROUTING,
+  id: "blitz-box-2026-published-top16-top8-v1",
+  label: "Blitz Box published Top 16 → Top 8 routing",
+  sourceUrls: [
+    "https://parry.gg/blitz-box-01a1c611/melee-singles/main/bracket",
+  ],
+  assumptions: [
+    "Current seeds 1–16 survive the published earlier rounds and occupy their projected Top-16 slots.",
+  ],
+});
+
+/**
  * Platfight's published Top 24 route, conditional on root seeds 1–16 surviving
  * pools and seeds 9–16 winning the first played lower round (source J–Q).
  * The phase's projectedEntrantId values map its seeds 1–16 to root seeds 1–16.

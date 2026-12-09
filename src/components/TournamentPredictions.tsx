@@ -446,7 +446,7 @@ export function TournamentPredictions() {
         <span>{tournament.snapshot.entrantCount.toLocaleString()} entrants</span>
         <span>{tournament.training.events} training events · {tournament.training.sets.toLocaleString()} sets</span>
         {tournament.training.throughDate && <span>History through {shortDate(tournament.training.throughDate)}</span>}
-        <a href={tournament.sourceUrl} target="_blank" rel="noreferrer">Start.gg source</a>
+        <a href={tournament.sourceUrl} target="_blank" rel="noreferrer">{tournament.sourceLabel ?? "Start.gg source"}</a>
       </div>
 
       <BacktestComparison
