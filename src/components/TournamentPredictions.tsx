@@ -368,6 +368,13 @@ function snapshotKey(tournament: TournamentPrediction) {
   return `${tournament.id}@${tournament.snapshot.fetchedAt}`;
 }
 
+function snapshotDateLabel(fetchedAt: string) {
+  const date = new Date(fetchedAt).toLocaleDateString(undefined, {
+    month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
+  });
+  return `${date} UTC`;
+}
+
 export function TournamentPredictions() {
   const tournaments: readonly TournamentPrediction[] = TOURNAMENT_PREDICTIONS.tournaments;
   const initialTournament = tournaments[0];
@@ -413,7 +420,7 @@ export function TournamentPredictions() {
                 const firstSnapshot = tournaments.find((candidate) => candidate.id === item.id);
                 const multipleSnapshots = tournaments.some((candidate) => candidate.id === item.id && candidate !== item);
                 const dateLabel = multipleSnapshots
-                  ? `${item === firstSnapshot ? "Snapshot" : "Archive"} ${shortDate(item.snapshot.fetchedAt)}`
+                  ? `${item === firstSnapshot ? "Snapshot" : "Archive"} ${snapshotDateLabel(item.snapshot.fetchedAt)}`
                   : shortDate(item.startDate);
                 return <option key={snapshotKey(item)} value={snapshotKey(item)}>{item.name} · {dateLabel}</option>;
               })}
@@ -467,7 +474,7 @@ export function TournamentPredictions() {
         {tournament.scenario.missingPoolNames.length > 0 && <> The snapshot has no set rows for {tournament.scenario.missingPoolNames.join(", ")} ({tournament.scenario.missingEntrantCount} entrants), so the complete upstream field cannot yet be simulated.</>}
       </div>
       <div className="tp-meta">
-        <span>Snapshot {shortDate(tournament.snapshot.fetchedAt)}</span>
+        <span>Snapshot {snapshotDateLabel(tournament.snapshot.fetchedAt)}</span>
         <span>{tournament.snapshot.entrantCount.toLocaleString()} entrants</span>
         <span>{tournament.training.events} training events · {tournament.training.sets.toLocaleString()} sets</span>
         {tournament.training.throughDate && <span>History through {shortDate(tournament.training.throughDate)}</span>}
