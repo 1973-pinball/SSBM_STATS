@@ -7,6 +7,8 @@ import {
   selectTrainingCorpusForTarget, siteRoutingForEvent, validatePublishedSeedMapping, validateEvaluationRun,
 } from "../build-site-predictions.mjs";
 
+import { projectSeededBracket } from "../lib/forecast/bracket-projection.mjs";
+
 const GENERATED_PATH = new URL("../../src/lib/tournamentPredictionData.ts", import.meta.url);
 const EXPECTED_MODELS = [
   "dynamic-bradley-terry",
@@ -16,6 +18,7 @@ const EXPECTED_MODELS = [
   "recency-elo",
   "regularized-bt-recent-form",
 ];
+const TOP32_OPENING_IDS = Array.from("ABCDEFGH", (letter) => `TOP32-${letter}`);
 const BASE_MATCH_IDS = [
   "A", "B", "C", "D", "J", "K", "L", "M", "N", "O", "P", "Q",
   "WSF-A", "WSF-B", "LR1-A", "LR1-B", "LQF-A", "LQF-B", "LSF", "WF", "LF", "GF",
@@ -23,7 +26,10 @@ const BASE_MATCH_IDS = [
 
 const catalog = readGeneratedCatalog(readFileSync(GENERATED_PATH, "utf8"));
 const tournament = catalog.tournaments.find((item) => item.id === "startgg:event:1503439");
-const blitzBox = catalog.tournaments.find((item) => item.id === "parrygg:event:blitz-box-01a1c611:melee-singles");
+const BLITZ_ID = "parrygg:event:blitz-box-01a1c611:melee-singles";
+const BLITZ_PHASED_ROUTE = "blitz-box-2026-published-phased-top32-top8-v2";
+const blitzBox = catalog.tournaments.find((item) => item.id === BLITZ_ID);
+const originalBlitzBox = catalog.tournaments.find((item) => item.id === BLITZ_ID && item.snapshot.fetchedAt.startsWith("2026-12-09"));
 
 test("site generation rejects modified evaluation scores or predictions", () => {
   const datasetSha256 = "d".repeat(64);
@@ -50,6 +56,15 @@ test("new forecasts become the dropdown default while preserving previous tourna
   assert.equal(refreshed.tournaments[0], replacement);
   assert.equal(refreshed.tournaments.filter((item) => item.id === requested.id).length, 1);
   assert.equal(refreshed.tournaments.length, appended.tournaments.length);
+});
+
+test("keeping snapshots preserves the old row and makes generation idempotent", () => {
+  const old = { id: BLITZ_ID, snapshot: { fetchedAt: "2026-12-09T00:00:00.000Z" } };
+  const latest = { id: BLITZ_ID, snapshot: { fetchedAt: "2026-12-12T00:00:00.000Z" } };
+  const saved = prependTournament({ tournaments: [old] }, latest, { keepEarlierSnapshots: true });
+  assert.deepEqual(saved.tournaments, [latest, old]);
+  assert.deepEqual(prependTournament(saved, latest, { keepEarlierSnapshots: true }), saved);
+  assert.deepEqual(prependTournament(saved, old, { keepEarlierSnapshots: true }), saved);
 });
 
 test("catalog reader handles quoted braces and rejects malformed existing artifacts", () => {
@@ -93,6 +108,22 @@ test("published events use their reviewed routing and unknown events disclose th
   assert.match(unknown.explanation, /has not been verified/);
 });
 
+test("Blitz Box phased routing sends the actual opening winners and losers to their published paths", () => {
+  const { routing, explanation } = siteRoutingForEvent(BLITZ_ID, BLITZ_PHASED_ROUTE);
+  assert.equal(routing.id, BLITZ_PHASED_ROUTE);
+  assert.match(explanation, /assumed to beat their unmodeled lower-bracket opponents/);
+  const players = Array.from({ length: 16 }, (_, index) => ({ seed: index + 1 }));
+  const { matches, top8Qualifiers } = projectSeededBracket({ players, routing, predict: () => 0.5 });
+  const seeds = (id) => matches.find((match) => match.id === id).entrants.map((player) => player.seed);
+  assert.deepEqual(TOP32_OPENING_IDS.map(seeds), [[1, 16], [8, 9], [4, 13], [5, 12], [2, 15], [7, 10], [3, 14], [6, 11]]);
+  assert.deepEqual(["A", "B", "C", "D"].map(seeds), [[1, 8], [4, 5], [2, 7], [3, 6]]);
+  assert.deepEqual(["J", "K", "L", "M"].map(seeds), [[12, 13], [9, 16], [11, 14], [10, 15]]);
+  assert.deepEqual(["N", "O", "P", "Q"].map(seeds), [[6, 12], [7, 9], [5, 11], [8, 10]]);
+  assert.deepEqual(top8Qualifiers.map(({ player }) => player.seed), [1, 2, 3, 4, 5, 6, 7, 8]);
+  assert.deepEqual(["WSF-A", "WSF-B", "LR1-A", "LR1-B", "LQF-A", "LQF-B"].map(seeds),
+    [[1, 4], [2, 3], [8, 5], [7, 6], [3, 5], [4, 6]]);
+});
+
 test("Parry manifest players resolve historical identities and preserve unseen players", () => {
   const players = Array.from({ length: 16 }, (_, index) => ({
     seed: index + 1,
@@ -123,12 +154,18 @@ test("generated site catalog defaults to Blitz Box, retains Riptide, and gives e
   assert.equal(catalog.schemaVersion, 1);
   assert.ok(Number.isFinite(Date.parse(catalog.generatedAt)));
   assert.ok(catalog.tournaments.length >= 1);
-  assert.equal(new Set(catalog.tournaments.map((item) => item.id)).size, catalog.tournaments.length);
+  assert.equal(new Set(catalog.tournaments.map((item) => `${item.id}@${item.snapshot.fetchedAt}`)).size,
+    catalog.tournaments.length);
   assert.ok(blitzBox, "Blitz Box must be available");
   assert.equal(catalog.tournaments[0], blitzBox, "Blitz Box must be the dropdown default");
   assert.equal(blitzBox.name, "Blitz Box");
   assert.equal(blitzBox.sourceLabel, "Parry.gg source");
   assert.equal(blitzBox.scenario.routingEvidence, "published");
+  assert.ok(originalBlitzBox, "retain the December 9 snapshot");
+  assert.equal(originalBlitzBox.players.find((player) => player.seed === 8).name, "Aklo");
+  assert.ok(Date.parse(blitzBox.snapshot.fetchedAt) > Date.parse(originalBlitzBox.snapshot.fetchedAt));
+  assert.equal(blitzBox.players.find((player) => player.seed === 8).name, "n0ne");
+  assert.equal(blitzBox.players.find((player) => player.seed === 16).id, "startgg:player:12293");
   assert.ok(tournament, "the saved Riptide forecast must remain available");
   assert.equal(tournament.id, "startgg:event:1503439");
   assert.equal(tournament.name, "Riptide 2026");
@@ -169,8 +206,9 @@ test(`${currentTournament.name}: every model scenario has valid deterministic ma
   for (const model of tournament.models) {
     const resetMatches = model.matches.filter((match) => match.isReset);
     assert.ok(resetMatches.length <= 1, `${model.id} has more than one reset`);
-    assert.equal(model.matches.length, BASE_MATCH_IDS.length + resetMatches.length);
-    assert.deepEqual(model.matches.slice(0, BASE_MATCH_IDS.length).map((match) => match.id), BASE_MATCH_IDS);
+    const expectedIds = tournament === blitzBox ? [...TOP32_OPENING_IDS, ...BASE_MATCH_IDS] : BASE_MATCH_IDS;
+    assert.equal(model.matches.length, expectedIds.length + resetMatches.length);
+    assert.deepEqual(model.matches.slice(0, expectedIds.length).map((match) => match.id), expectedIds);
     assert.equal(new Set(model.matches.map((match) => match.id)).size, model.matches.length);
 
     for (const match of model.matches) {

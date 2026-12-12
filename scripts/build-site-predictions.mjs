@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { fitBasicModels, initialSeedIndex } from "./lib/forecast/baselines.mjs";
 import {
+  BLITZ_BOX_2026_PHASED_ROUTING,
   BLITZ_BOX_2026_TOP16_TOP8_ROUTING,
   PLATFIGHT_2026_TOP16_TOP8_ROUTING,
   projectSeededBracket,
@@ -143,11 +144,18 @@ export function readGeneratedCatalog(source) {
   throw new Error("Generated prediction catalog JSON object is unterminated");
 }
 
-export function prependTournament(existing, tournament) {
+export function prependTournament(existing, tournament, { keepEarlierSnapshots = false } = {}) {
+  const otherTournaments = existing.tournaments.filter((item) => item.id !== tournament.id);
+  const snapshots = keepEarlierSnapshots
+    ? existing.tournaments.filter((item) => item.id === tournament.id
+      && item.snapshot.fetchedAt !== tournament.snapshot.fetchedAt)
+    : [];
+  const revisions = [tournament, ...snapshots]
+    .sort((a, b) => Date.parse(b.snapshot.fetchedAt) - Date.parse(a.snapshot.fetchedAt));
   return {
     schemaVersion: 1,
-    generatedAt: tournament.snapshot.fetchedAt,
-    tournaments: [tournament, ...existing.tournaments.filter((item) => item.id !== tournament.id)],
+    generatedAt: revisions[0].snapshot.fetchedAt,
+    tournaments: [...revisions, ...otherTournaments],
   };
 }
 
@@ -174,8 +182,16 @@ export function selectTrainingCorpusForTarget(dataset, { fetchedAt, eventStart, 
   return { events, sets, cutoff };
 }
 
-export function siteRoutingForEvent(eventId) {
+export function siteRoutingForEvent(eventId, routingId) {
   if (eventId === "parrygg:event:blitz-box-01a1c611:melee-singles") {
+    if (routingId === BLITZ_BOX_2026_PHASED_ROUTING.id) {
+      return {
+        routing: BLITZ_BOX_2026_PHASED_ROUTING,
+        label: "Top-16 seed survival scenario",
+        routingEvidence: "published",
+        explanation: "The top 16 seeds are assumed to reach the Top 32 on winners side. Losers of the opening Top 32 winners sets are assumed to beat their unmodeled lower-bracket opponents. All displayed sets follow Parry’s published Top 32 and Top 8 paths.",
+      };
+    }
     return {
       routing: BLITZ_BOX_2026_TOP16_TOP8_ROUTING,
       label: "Published Top-16 seed projection",
@@ -403,8 +419,11 @@ async function main(options) {
     if (options.event && ![manifest.id, manifest.name].includes(options.event)) {
       throw new Error(`Requested event ${options.event} does not match source manifest ${manifest.id}`);
     }
-    const scenario = siteRoutingForEvent(manifest.id);
+    const scenario = siteRoutingForEvent(manifest.id, manifest.routingId);
     if (manifest.routingId !== scenario.routing.id) throw new Error("Parry prediction manifest routing has not been reviewed");
+    if (manifest.expectedDatasetSha256 && manifest.expectedDatasetSha256 !== latest.sha256) {
+      throw new Error("Parry prediction manifest requires the reviewed historical dataset");
+    }
     const training = selectTrainingCorpusForTarget(dataset, {
       fetchedAt: manifest.snapshot.fetchedAt,
       eventStart: manifest.startAt,
@@ -525,7 +544,9 @@ async function main(options) {
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
   }
-  const catalog = prependTournament(existing, tournament);
+  const catalog = prependTournament(existing, tournament, {
+    keepEarlierSnapshots: eventId === "parrygg:event:blitz-box-01a1c611:melee-singles",
+  });
   const savedModel = await saveModelSnapshot({
     model: fittedById.get(tournament.defaultModelId),
     forecastRoot: options.root,

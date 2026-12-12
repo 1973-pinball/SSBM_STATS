@@ -177,6 +177,7 @@
   white-space: nowrap;
 }
 
+.tp-top32,
 .tp-top16,
 .tp-top8 {
   margin-top: 20px;
@@ -211,6 +212,12 @@
   color: var(--accent);
   font-family: var(--font-data);
   font-size: 10px;
+}
+
+.tp-top32-matches {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 8px;
 }
 
 .tp-path-head,

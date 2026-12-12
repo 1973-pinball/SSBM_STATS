@@ -364,13 +364,17 @@ function Top8Bracket({
   );
 }
 
+function snapshotKey(tournament: TournamentPrediction) {
+  return `${tournament.id}@${tournament.snapshot.fetchedAt}`;
+}
+
 export function TournamentPredictions() {
   const tournaments: readonly TournamentPrediction[] = TOURNAMENT_PREDICTIONS.tournaments;
   const initialTournament = tournaments[0];
-  const [tournamentId, setTournamentId] = useState(initialTournament?.id ?? "");
+  const [selectedSnapshot, setSelectedSnapshot] = useState(initialTournament ? snapshotKey(initialTournament) : "");
   const [modelId, setModelId] = useState(initialTournament?.defaultModelId ?? "");
   const [evidenceModeId, setEvidenceModeId] = useState<TournamentPredictionBacktestEvidenceModeId>("strict-seeds");
-  const tournament = tournaments.find((item) => item.id === tournamentId) ?? initialTournament;
+  const tournament = tournaments.find((item) => snapshotKey(item) === selectedSnapshot) ?? initialTournament;
   const model = tournament?.models.find((item) => item.id === modelId)
     ?? tournament?.models.find((item) => item.id === tournament.defaultModelId)
     ?? tournament?.models[0];
@@ -382,6 +386,7 @@ export function TournamentPredictions() {
   if (!tournament || !model) return null;
   const champion = players.get(model.championId);
   if (!champion) return null;
+  const top32Opening = model.matches.filter((match) => match.round === "top32-winners-opening");
   const final = matches.get("GF-RESET") ?? matches.get("GF");
   const finalOpponent = final?.playerIds.find((id) => id !== champion.id);
 
@@ -397,14 +402,21 @@ export function TournamentPredictions() {
           <label htmlFor="prediction-tournament">Tournament
             <select
               id="prediction-tournament"
-              value={tournament.id}
+              value={snapshotKey(tournament)}
               onChange={(event) => {
-                const next = tournaments.find((item) => item.id === event.target.value);
-                setTournamentId(event.target.value);
+                const next = tournaments.find((item) => snapshotKey(item) === event.target.value);
+                setSelectedSnapshot(event.target.value);
                 if (next) setModelId(next.defaultModelId);
               }}
             >
-              {tournaments.map((item) => <option key={item.id} value={item.id}>{item.name} · {shortDate(item.startDate)}</option>)}
+              {tournaments.map((item) => {
+                const firstSnapshot = tournaments.find((candidate) => candidate.id === item.id);
+                const multipleSnapshots = tournaments.some((candidate) => candidate.id === item.id && candidate !== item);
+                const dateLabel = multipleSnapshots
+                  ? `${item === firstSnapshot ? "Snapshot" : "Archive"} ${shortDate(item.snapshot.fetchedAt)}`
+                  : shortDate(item.startDate);
+                return <option key={snapshotKey(item)} value={snapshotKey(item)}>{item.name} · {dateLabel}</option>;
+              })}
             </select>
           </label>
           <label htmlFor="prediction-model">Model
@@ -433,6 +445,19 @@ export function TournamentPredictions() {
         </p>
       </div>
 
+      {top32Opening.length > 0 && (
+        <section className="tp-top32" aria-labelledby="tp-top32-title">
+          <div className="tp-subheading">
+            <div>
+              <h3 id="tp-top32-title">Projected Top 32 winners opening</h3>
+              <p>Winners advance to quarterfinals. The lower path assumes these losers win their next set.</p>
+            </div>
+          </div>
+          <div className="tp-top32-matches">
+            {top32Opening.map((match) => <BracketMatch key={match.id} match={match} players={players} compact />)}
+          </div>
+        </section>
+      )}
       <Top16Paths tournament={tournament} matches={matches} players={players} />
       <Top8Bracket matches={matches} players={players} champion={champion} />
 

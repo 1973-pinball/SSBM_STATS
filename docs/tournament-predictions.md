@@ -285,3 +285,21 @@ after inspecting validation and bracket provenance.
   should enter prediction only if pre-event, leakage-safe validation improves.
 - Entrant and bracket changes require a new forecast input and model run cutoff;
   stale forecasts must show their cutoff prominently.
+
+### Blitz Box reseeding: December 12, 2026
+
+The default Blitz Box snapshot follows Parry's updated eight-pool, Top 32,
+and Top 8 format. The December 9 forecast remains selectable as an archive;
+its manifest and generated forecast are unchanged. The new scenario projects
+the first Top 32 winners round rather than treating those sets as byes.
+It assumes the top 16 survive pools on winners side, and that the opening
+winners-side losers then win their next sets against players outside the model.
+
+To regenerate: restore and verify the public workspace from the
+[Platfight forecast backup](https://github.com/1973-pinball/SSBM_STATS/releases/tag/forecast-platfight-2026-10-17),
+then run `npm run predictions:blitz -- --root <restored-dir>/.forecast`.
+The released workspace's provenance differs from December 9's authenticated
+dataset. It has the same 84 training events and 77,270 eligible sets and
+reproduces all six December 9 model outputs, including held-out scores, when
+run with the old manifest. The new catalog entry records the actual dataset
+and evaluation hashes used to generate it.
