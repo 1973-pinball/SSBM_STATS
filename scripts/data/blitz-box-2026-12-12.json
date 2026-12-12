@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "id": "parrygg:event:blitz-box-01a1c611:melee-singles",
+  "name": "Blitz Box",
+  "eventName": "Melee Singles",
+  "startDate": "2026-12-20",
+  "startAt": "2026-12-20T11:00:00-05:00",
+  "sourceUrl": "https://parry.gg/blitz-box-01a1c611/melee-singles",
+  "sourceLabel": "Parry.gg source",
+  "snapshot": {
+    "fetchedAt": "2026-12-12T01:07:47.000Z",
+    "state": "REGISTRATION_OPEN",
+    "entrantCount": 142
+  },
+  "routingId": "blitz-box-2026-published-phased-top32-top8-v2",
+  "expectedDatasetSha256": "fbc3729fa9b44448bb3c428a83973c4e3887cfd5233dde49919a07d7fe8fa441",
+  "players": [
+    { "seed": 1, "name": "Zain", "historicalTag": "Zain" },
+    { "seed": 2, "name": "Hungrybox", "historicalTag": "Hungrybox" },
+    { "seed": 3, "name": "Wizzrobe", "historicalTag": "Wizzrobe" },
+    { "seed": 4, "name": "moky", "historicalTag": "moky" },
+    { "seed": 5, "name": "Krudo", "historicalTag": "Krudo" },
+    { "seed": 6, "name": "Magi", "historicalTag": "Magi" },
+    { "seed": 7, "name": "Aklo", "historicalTag": "Aklo" },
+    { "seed": 8, "name": "n0ne", "historicalTag": "n0ne" },
+    { "seed": 9, "name": "Ultra", "historicalTag": "Ultra", "sourcePlayerId": "2078335" },
+    { "seed": 10, "name": "plup", "historicalTag": "plup" },
+    { "seed": 11, "name": "Zanya", "historicalTag": "Zanya" },
+    { "seed": 12, "name": "Axe", "historicalTag": "Axe" },
+    { "seed": 13, "name": "JChu", "historicalTag": "JChu" },
+    { "seed": 14, "name": "Dial M", "historicalTag": "Dial M" },
+    { "seed": 15, "name": "KoDoRiN", "historicalTag": "KoDoRiN" },
+    { "seed": 16, "name": "Kevbot", "historicalTag": "Kevbot", "sourcePlayerId": "12293" }
+  ],
+  "evidence": [
+    {
+      "url": "https://parry.gg/blitz-box-01a1c611/melee-singles",
+      "description": "Melee Singles entrant count and eight published pools; pool seeds verify the Top 16."
+    },
+    {
+      "url": "https://parry.gg/blitz-box-01a1c611/melee-singles/top-32/bracket",
+      "description": "Projected seeds, pool slots, and Top 32 winner/loser edges."
+    },
+    {
+      "url": "https://parry.gg/blitz-box-01a1c611/melee-singles/top-8/bracket",
+      "description": "Top 32 to Top 8 seed progressions and final double-elimination routing."
+    }
+  ]
+}

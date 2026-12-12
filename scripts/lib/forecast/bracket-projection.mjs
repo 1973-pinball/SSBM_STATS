@@ -110,6 +110,54 @@ export const BLITZ_BOX_2026_TOP16_TOP8_ROUTING = deepFreeze({
 });
 
 /**
+ * Parry now feeds two unbeaten slots per pool into Top 32. We model the
+ * 16 seeds in those slots, condition on the first upper-round losers beating
+ * the unmodeled lower-pool survivors, then follow the published Top 8 feeds.
+ * Legacy UI keys A–D/J–Q remain stable; sourceIdentifier is the Parry set.
+ */
+export const BLITZ_BOX_2026_PHASED_ROUTING = deepFreeze({
+  ...RIPTIDE_TOP16_TOP8_ROUTING,
+  id: "blitz-box-2026-published-phased-top32-top8-v2",
+  label: "Top 32 → Top 8, conditional on the top 16 seeds",
+  sourceUrls: [
+    "https://parry.gg/blitz-box-01a1c611/melee-singles/top-32/bracket",
+    "https://parry.gg/blitz-box-01a1c611/melee-singles/top-8/bracket",
+  ],
+  matches: [
+    ...[[1, 16], [8, 9], [4, 13], [5, 12], [2, 15], [7, 10], [3, 14], [6, 11]]
+      .map((seeds, index) => {
+        const sourceIdentifier = "ABCDEFGH"[index];
+        return { id: `TOP32-${sourceIdentifier}`, label: `Top 32 winners ${sourceIdentifier}`,
+          phase: "top16", bracket: "upper", sourceIdentifier, round: "top32-winners-opening",
+          sides: seeds.map(seedSource) };
+      }),
+    ...[
+      ["A", "I", "A", "B"], ["B", "J", "C", "D"], ["C", "K", "E", "F"], ["D", "L", "G", "H"],
+    ].map(([id, sourceIdentifier, left, right]) => ({
+      id, sourceIdentifier, label: `Winners quarterfinal ${sourceIdentifier}`, phase: "top16",
+      bracket: "upper", round: "winners-quarterfinal",
+      sides: [matchSource(`TOP32-${left}`, "winner"), matchSource(`TOP32-${right}`, "winner")],
+    })),
+    ...[
+      ["J", "AJ", "D", "C"], ["K", "AK", "B", "A"], ["L", "AH", "H", "G"], ["M", "AI", "F", "E"],
+    ].map(([id, sourceIdentifier, left, right]) => ({
+      id, sourceIdentifier, label: `Top 32 lower ${sourceIdentifier}`, phase: "top16",
+      bracket: "lower", round: "lower-initial", loserPlacement: 13,
+      sides: [matchSource(`TOP32-${left}`, "loser"), matchSource(`TOP32-${right}`, "loser")],
+    })),
+    ...[
+      ["N", "AN", "D", "J"], ["O", "AO", "C", "K"], ["P", "AL", "B", "L"], ["Q", "AM", "A", "M"],
+    ].map(([id, sourceIdentifier, drop, lower]) => ({
+      id, sourceIdentifier, label: `Top 32 lower qualifier ${sourceIdentifier}`, phase: "top16",
+      bracket: "lower", round: "lower-round-2", loserPlacement: 9,
+      sides: [matchSource(drop, "loser"), matchSource(lower, "winner")],
+    })),
+    // Top 8 Parry sets A–D/F–K use the same dependency graph as this template.
+    ...RIPTIDE_TOP16_TOP8_ROUTING.matches.filter((match) => match.phase === "top8"),
+  ],
+});
+
+/**
  * Platfight's published Top 24 route, conditional on root seeds 1–16 surviving
  * pools and seeds 9–16 winning the first played lower round (source J–Q).
  * The phase's projectedEntrantId values map its seeds 1–16 to root seeds 1–16.
