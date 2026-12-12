@@ -56,7 +56,7 @@
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
     "recharts": "^3.9.2",
-    "ws": "^8.21.1"
+    "ws": "^8.23.2"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.3.14",
