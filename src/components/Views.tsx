@@ -4,8 +4,8 @@ import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type C
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 import type { Account, ActionCounts, GameRecord, PlayerSide, ResolvedGame } from "../lib/types";
 import { ACTION_LABELS, codeShort, hasCurrentStats } from "../lib/types";
-import { matchupMatrix, byStage, byOpponent, byOppCharacter, computeSets, setsSummary, executionSummary, rollingExecutionSeries, ROLLING_WINDOW, MAX_SERIES_POINTS, actionAverages, actionImpact, moveTable, moveImpact, moveMetricSeriesMany, neutralSummary, perGameSeries, stageCharMatrix, hasSpecialMoveAttempts, hasSpecialMoveOutcomes, ledgedashCount } from "../lib/stats";
-import type { ExecMetricKey, ExecutionSummary, GameSet, MoveMetricKey, MoveRow, SetsSummary } from "../lib/stats";
+import { matchupMatrix, byStage, byOpponent, byOppCharacter, computeSets, setsSummary, executionSummary, rollingExecutionSeries, ROLLING_WINDOW, MAX_SERIES_POINTS, actionAverages, actionImpact, moveTable, moveImpact, moveMetricSeriesMany, opponentMoveLeaders, opponentMoveScouting, stockTimingSummary, neutralSummary, perGameSeries, stageCharMatrix, hasSpecialMoveAttempts, hasSpecialMoveOutcomes, ledgedashCount } from "../lib/stats";
+import type { ExecMetricKey, ExecutionSummary, GameSet, MatchupCell, MoveMetricKey, MoveRow, SetsSummary } from "../lib/stats";
 import { pct, num, int, shortDate, duration, winRateColor, countNoun } from "../lib/format";
 import { charName, moveGroup, moveGroupTracksAttempts, specialMoveId, stageName } from "../lib/melee";
 import { getSpecialMoveCapability } from "../lib/specialMoves";
@@ -79,29 +79,92 @@ function MatrixScroll({ children }: { children: ReactNode }) {
 
 // ---------------- Matchups ----------------
 
+const MATCHUP_METRIC_LABELS = {
+  winRate: "Win rate",
+  avgKoPct: "Avg KO %",
+  avgDeathPct: "Avg death %",
+  difference: "Stock timing difference",
+} as const;
+type MatchupMetric = keyof typeof MATCHUP_METRIC_LABELS;
+type StockMetric = Exclude<MatchupMetric, "winRate">;
+
+const stockPercent = (value: number | null) => value === null ? "—" : `${num(value, 1)}%`;
+const signedNumber = (value: number, digits: number) => `${value > 0 ? "+" : ""}${num(value, digits)}`;
+const STOCK_PERCENT_METHOD = "Average damage percent at move-attributed stock losses. Unattributed stock losses are excluded.";
+
+function stockSampleSize({ kos, deaths }: MatchupCell["stockTiming"], metric: StockMetric) {
+  if (metric === "avgKoPct") return kos;
+  if (metric === "avgDeathPct") return deaths;
+  return Math.min(kos, deaths);
+}
+
+function stockColorScale(cells: Iterable<MatchupCell>, metric: StockMetric, minStocks: number) {
+  let low = Infinity;
+  let high = -Infinity;
+  for (const { stockTiming } of cells) {
+    const value = stockTiming[metric];
+    if (value === null || stockSampleSize(stockTiming, metric) < minStocks) continue;
+    low = Math.min(low, value);
+    high = Math.max(high, value);
+  }
+  if (!Number.isFinite(low)) return null;
+  if (metric === "difference") {
+    const bound = Math.max(5, Math.ceil(Math.max(-low, high) / 5) * 5);
+    return { min: -bound, max: bound };
+  }
+  const min = Math.floor(low / 5) * 5;
+  return { min, max: Math.max(min + 5, Math.ceil(high / 5) * 5) };
+}
+
+function stockHeatColor(fraction: number, metric: StockMetric) {
+  const t = Math.max(0, Math.min(1, fraction));
+  return metric === "difference" ? winRateColor(t) : `color-mix(in srgb, #e4dbf9, #9b82e8 ${t * 100}%)`;
+}
+
+function StockMatrixLegend({ metric, scale }: { metric: StockMetric; scale: ReturnType<typeof stockColorScale> }) {
+  const label = (value: number) => metric === "difference" ? `${signedNumber(value, 0)} pp` : `${value}%`;
+  const ramp = (start: number, end: number) => <span className="stock-color-ramp" aria-hidden="true"
+    style={{ background: `linear-gradient(90deg, ${stockHeatColor(start, metric)}, ${stockHeatColor(end, metric)})` }} />;
+  return <div className="matrix-legend stock-matrix-legend">
+    {scale && <>
+      <span>{label(scale.min)}</span>
+      {metric === "difference" ? <>{ramp(0, 0.5)}<span>0 pp</span>{ramp(0.5, 1)}</> : ramp(0, 1)}
+      <span>{label(scale.max)}</span>
+    </>}
+    <span className="sep">Small samples are unshaded</span>
+  </div>;
+}
+
 export function Matchups({ games, onSelect }: { games: ResolvedGame[]; onSelect: (my: number, opp: number) => void }) {
   const [minGames, setMinGames] = useState(10);
+  const [minStocks, setMinStocks] = useState(10);
+  const [metric, setMetric] = useState<MatchupMetric>("winRate");
   const { myChars, oppChars, cells } = useMemo(() => matchupMatrix(games), [games]);
   const oppRows = useMemo(() => byOppCharacter(games), [games]);
+  const stockScale = useMemo(
+    () => metric === "winRate" ? null : stockColorScale(cells.values(), metric, minStocks),
+    [cells, metric, minStocks],
+  );
 
   if (games.length === 0) return <div className="empty-note">No games match the current filters.</div>;
+  const isWinRate = metric === "winRate";
+  const metricLabel = MATCHUP_METRIC_LABELS[metric];
 
   return (
     <>
       <div className="panel">
-        <h2>Matchup matrix — my character × opponent character</h2>
-        <div style={{ marginBottom: 10 }}>
-          <label style={{ fontSize: 12, color: "var(--muted)" }}>
-            Fade cells under{" "}
-            <select value={minGames} onChange={(e) => setMinGames(Number(e.target.value))}>
-              {[1, 5, 10, 20, 50].map((n) => (
-                <option key={n} value={n}>
-                  {n}
-                </option>
-              ))}
-            </select>{" "}
-            games
-          </label>
+        <div className="panel-heading-row">
+          <h2 className="panel-title">Matchup matrix — your character × opponent character</h2>
+          <div className="panel-controls">
+            <label>Cell metric<select value={metric} onChange={event => setMetric(event.target.value as MatchupMetric)}>
+              {(Object.keys(MATCHUP_METRIC_LABELS) as MatchupMetric[]).map(key => <option key={key} value={key}>{MATCHUP_METRIC_LABELS[key]}</option>)}
+            </select></label>
+            <label>{isWinRate ? "Fade cells under (games)" : "Small sample under (stocks)"}
+              <select value={isWinRate ? minGames : minStocks} onChange={event => (isWinRate ? setMinGames : setMinStocks)(Number(event.target.value))}>
+                {[1, 5, 10, 20, 50].map(n => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </label>
+          </div>
         </div>
         <MatrixScroll>
           <table className="matrix">
@@ -109,22 +172,44 @@ export function Matchups({ games, onSelect }: { games: ResolvedGame[]; onSelect:
               <tr>
                 <th />
                 {oppChars.map((c) => (
-                  <th key={c}>{charName(c)}</th>
+                  <th scope="col" key={c}>{charName(c)}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {myChars.map((mc) => (
                 <tr key={mc}>
-                  <th>{charName(mc)}</th>
+                  <th scope="row">{charName(mc)}</th>
                   {oppChars.map((oc) => {
                     const cell = cells.get(`${mc}:${oc}`);
-                    if (!cell || cell.decided === 0) {
+                    const value = cell ? metric === "winRate" ? cell.winRate : cell.stockTiming[metric] : null;
+                    if (!cell || value === null) {
                       return (
                         <td key={oc} className="cell empty">
-                          ·
+                          —
                         </td>
                       );
+                    }
+                    if (metric !== "winRate") {
+                      const { kos, deaths } = cell.stockTiming;
+                      const size = stockSampleSize(cell.stockTiming, metric);
+                      const count = metric === "difference" ? `${countNoun(kos, "KO")} · ${countNoun(deaths, "death")}`
+                        : countNoun(size, metric === "avgKoPct" ? "KO" : "death");
+                      const display = metric === "difference" ? `${signedNumber(value, 1)} pp` : stockPercent(value);
+                      const spoken = metric === "difference" ? `${signedNumber(value, 1)} percentage points` : display;
+                      const small = size < minStocks;
+                      const color = !small && stockScale
+                        ? stockHeatColor((value - stockScale.min) / (stockScale.max - stockScale.min), metric)
+                        : undefined;
+                      return <td key={oc} className="matchup-stock-cell">
+                        <button type="button" className={`matchup-stock-button${color ? " shaded" : ""}${small ? " small-sample" : ""}`}
+                          style={color ? { background: color } : undefined}
+                          aria-label={`${charName(mc)} versus ${charName(oc)}, ${metricLabel} ${spoken}, ${count}${small ? ", small sample" : ""}. Filter to this matchup.`}
+                          onClick={() => onSelect(mc, oc)}>
+                          {display}<span className="n">{count}</span>
+                          {small && <span className="n">Small sample</span>}
+                        </button>
+                      </td>;
                     }
                     const alpha = cell.games >= minGames ? 1 : 0.35;
                     return (
@@ -149,8 +234,10 @@ export function Matchups({ games, onSelect }: { games: ResolvedGame[]; onSelect:
             </tbody>
           </table>
         </MatrixScroll>
-        <MatrixLegend />
-        <div className="hint">Click a cell to filter the dashboard to that matchup. Faded cells are below the sample threshold.</div>
+        {metric === "winRate" ? <MatrixLegend /> : <StockMatrixLegend metric={metric} scale={stockScale} />}
+        <div className="hint">Select a cell to filter the dashboard to that matchup. {isWinRate ? "Faded cells are below the sample threshold." : `Uses your full filtered history. ${STOCK_PERCENT_METHOD}`}
+          {metric === "difference" && " The difference is average death percent minus average KO percent. pp means percentage points."}
+        </div>
       </div>
 
       <div className="panel">
@@ -638,6 +725,7 @@ interface ExecutionBenchmarks {
   pro: ArchiveRollup | null;
   diamond: BenchmarkMetricRow | null;
   master: BenchmarkMetricRow | null;
+  rankedMoves?: Record<(typeof RANKED_TIERS)[number], BenchmarkMetricRow | null>;
 }
 
 const emptyExecutionBenchmarks = (characterId: number | null, opponentCharacterId: number | null): ExecutionBenchmarks => ({
@@ -654,8 +742,8 @@ const emptyExecutionBenchmarks = (characterId: number | null, opponentCharacterI
 });
 
 function useExecutionBenchmarks(
-  games: ResolvedGame[],
-  isDemo: boolean,
+  hasGames: boolean,
+  demoGames: ResolvedGame[] | undefined,
   selectedCharacterId: number | null,
   selectedOpponentCharacterId: number | null,
   selectedStageId: number | null,
@@ -667,11 +755,11 @@ function useExecutionBenchmarks(
   useEffect(() => {
     const base = emptyExecutionBenchmarks(selectedCharacterId, selectedOpponentCharacterId);
     setBenchmarks(base);
-    if (games.length === 0) return;
+    if (!hasGames) return;
     let alive = true;
     // Each source can publish independently: an archive outage must not hide
     // healthy community rows, nor a failed pro query hide the Tournament sample.
-    void (isDemo ? Promise.resolve(demoCommunitySnapshot(games)) : fetchCommunitySnapshot())
+    void (demoGames ? Promise.resolve(demoCommunitySnapshot(demoGames)) : fetchCommunitySnapshot())
       .then((community) => {
         if (!alive) return;
         const communityCharacterId = selectedCharacterId ?? -1;
@@ -706,19 +794,31 @@ function useExecutionBenchmarks(
       })
       .catch(() => { /* Charts remain fully usable without remote benchmarks. */ });
     return () => { alive = false; };
-  }, [games, games.length, isDemo, selectedCharacterId, selectedOpponentCharacterId]);
+  }, [hasGames, demoGames, selectedCharacterId, selectedOpponentCharacterId]);
 
   // Never render a previous matchup under newly selected filters while its request starts.
-  if (benchmarks.characterId !== selectedCharacterId || benchmarks.opponentCharacterId !== selectedOpponentCharacterId) {
-    return emptyExecutionBenchmarks(selectedCharacterId, selectedOpponentCharacterId);
-  }
-  return { ...benchmarks, rankedState: ranked, stageId: selectedStageId, diamond: rankedMetricRow(ranked.diamond), master: rankedMetricRow(ranked.master) };
+  const archive = benchmarks.characterId === selectedCharacterId && benchmarks.opponentCharacterId === selectedOpponentCharacterId
+    ? benchmarks : emptyExecutionBenchmarks(selectedCharacterId, selectedOpponentCharacterId);
+  return {
+    ...archive, rankedState: ranked, stageId: selectedStageId,
+    diamond: rankedMetricRow(ranked.diamond), master: rankedMetricRow(ranked.master),
+    rankedMoves: { diamond: rankedMetricRow(ranked.diamond, "move"), master: rankedMetricRow(ranked.master, "move") },
+  };
 }
 
 function archiveBenchmarkLabel(benchmarks: ExecutionBenchmarks): string {
-  const character = benchmarks.characterId === null ? "all characters" : charName(benchmarks.characterId);
-  const opponent = benchmarks.opponentCharacterId === null ? "all opponents" : charName(benchmarks.opponentCharacterId);
-  return `${character} vs ${opponent}`;
+  const offense = benchmarks.characterId === null ? "Offense by all characters" : `${charName(benchmarks.characterId)} offense`;
+  const opponent = benchmarks.opponentCharacterId === null ? "all defending characters" : charName(benchmarks.opponentCharacterId);
+  return `${offense} against ${opponent}`;
+}
+
+function ReferenceScope({ benchmarks, includeCommunity = true }: { benchmarks: ExecutionBenchmarks; includeCommunity?: boolean }) {
+  const stage = benchmarks.stageId === null ? "all stages" : `${stageName(benchmarks.stageId)} for Diamond and Master, all stages for Tournament and Pro`;
+  const communityScope = benchmarks.characterId === null ? "offense by all characters" : `${charName(benchmarks.characterId)} offense`;
+  return <p className="hint reference-scope">
+    <strong>Historical references</strong> · {archiveBenchmarkLabel(benchmarks)} · {stage} · all available dates.
+    {includeCommunity && <> SSBMStats Community covers {communityScope} against all defending characters, all stages.</>}
+  </p>;
 }
 
 interface ExecutionChartLine {
@@ -812,7 +912,7 @@ function ChartReferenceScope({ benchmarks }: { benchmarks: ExecutionBenchmarks }
 
 function BenchmarkFootnote() {
   return <ul className="execution-chart-method">
-    <li><strong>Dates:</strong> Full available samples; date filters don’t apply.</li>
+    <li><strong>Local filters:</strong> Date, mode, account, and opponent code apply to your replays. References use their full available dates and their own source criteria.</li>
     <li><strong>Reference lines:</strong> Fixed benchmarks.</li>
     <li><strong>Missing data:</strong> No qualifying published sample; no broader fallback.</li>
   </ul>;
@@ -1213,6 +1313,18 @@ const MOVE_METRIC_CHOICES: { key: MoveMetricKey; label: string; unit: string; di
   { key: "lCancelPct", label: "L-cancel", unit: "%", digits: 1 },
 ];
 
+const opponentMetricLabels: Partial<Record<MoveMetricKey, string>> = {
+  killsPerGame: "Deaths / game",
+  killShare: "Death share",
+  avgKillPct: "Avg death %",
+  dmgShare: "Damage taken share",
+  dmgPerGame: "Damage taken / game",
+};
+
+function moveMetricLabel(key: MoveMetricKey, label: string, side: "me" | "opp") {
+  return side === "opp" ? opponentMetricLabels[key] ?? label : label;
+}
+
 /**
  * Why a move x metric can have nothing to plot without anything being wrong.
  * Named per metric because a bare "no data" reads as a bug otherwise: two of
@@ -1252,8 +1364,9 @@ function archiveMoveOpeningShare(row: BenchmarkMetricRow | null, moveKey: string
 }
 
 function archiveBenchmarkSample(row: BenchmarkMetricRow | null, includeProCount = false): string {
-  const games = `${row?.game_count.toLocaleString() ?? "—"} player-games`;
-  return includeProCount ? `${games} · ${countNoun(row?.identified_player_count, "pro")}` : games;
+  if (!row) return "—";
+  const games = countNoun(row.game_count, "player-game");
+  return includeProCount && row.identified_player_count !== null ? `${games} · ${countNoun(row.identified_player_count, "pro")}` : games;
 }
 
 function moveBenchmarkValue(
@@ -1275,7 +1388,7 @@ function hasOpponentMoveMetric(
   const hasTrackedAttemptMove = usesAttempts && [...moveKeys].some(moveGroupTracksAttempts);
   for (const game of games) {
     const moves = game.opp.moveStats;
-    if (!moves) continue;
+    if (!moves || game.selfMatch) continue;
     if (hasTrackedAttemptMove && ((game.rec.statsVersion ?? 0) >= 1 || Object.entries(moves).some(([moveId, move]) =>
       move.attempts !== undefined && moveGroupTracksAttempts(moveGroup(Number(moveId)).key)))) return true;
     for (const key of moveKeys) {
@@ -1308,12 +1421,13 @@ function hasOpponentMoveMetric(
  * over the window ending at every game, so its right edge is that table and
  * the line behind it is how the number got there.
  */
-function MoveMetricChart({ games, moves, benchmarks, metric, setMetric }: {
+function MoveMetricChart({ games, moves, benchmarks, metric, setMetric, side = "me" }: {
   games: ResolvedGame[];
   moves: MoveRow[];
   benchmarks: ExecutionBenchmarks;
   metric: MoveMetricKey;
   setMetric: (metric: MoveMetricKey) => void;
+  side?: "me" | "opp";
 }) {
   const [moveKeys, setMoveKeys] = useState<Set<string>>(() => new Set(moves[0] ? [moves[0].key] : []));
   const [showOpp, setShowOpp] = useState(false);
@@ -1332,13 +1446,14 @@ function MoveMetricChart({ games, moves, benchmarks, metric, setMetric }: {
     return (measured.length > 0 ? measured : eligible).slice(0, 1);
   }, [moves, moveKeys, isNoHitMetric, metric]);
   const def = MOVE_METRIC_CHOICES.find((m) => m.key === metric)!;
+  const metricLabel = moveMetricLabel(metric, def.label, side);
   const points = useMemo(
-    () => moveMetricSeriesMany(games, activeMoves.map((move) => move.key), metric),
-    [games, activeMoves, metric],
+    () => moveMetricSeriesMany(games, activeMoves.map((move) => move.key), metric, ROLLING_WINDOW, MAX_SERIES_POINTS, side),
+    [games, activeMoves, metric, side],
   );
   const hasOpponentMoveData = useMemo(
-    () => hasOpponentMoveMetric(games, new Set(activeMoves.map((move) => move.key)), metric),
-    [activeMoves, games, metric],
+    () => side === "me" && hasOpponentMoveMetric(games, new Set(activeMoves.map((move) => move.key)), metric),
+    [activeMoves, games, metric, side],
   );
   useEffect(() => {
     if (!hasOpponentMoveData) setShowOpp(false);
@@ -1375,9 +1490,10 @@ function MoveMetricChart({ games, moves, benchmarks, metric, setMetric }: {
   // longer its position in the array — look the date up instead of deriving it.
   const dateByIndex = useMemo(() => new Map<number, string>(points.map((p) => [p.index, p.date])), [points]);
   const hasData = points.some((point) => point.values.some((value) => value !== null));
+  const opponent = benchmarks.opponentCharacterId === null ? "all opponent characters" : charName(benchmarks.opponentCharacterId);
   const lines: ExecutionChartLine[] = activeMoves.flatMap((move, index) => [
-    { key: `move-${index}`, label: move.label, color: MOVE_TREND_COLORS[index % MOVE_TREND_COLORS.length]!, kind: "mine" as const, connectNulls: true },
-    ...(showOpp ? [{ key: `opp-move-${index}`, label: `${move.label} — opponents`, color: OPP_SERIES_COLOR, kind: "opponent" as const, dash: "5 4", connectNulls: true }] : []),
+    { key: `move-${index}`, label: side === "opp" ? `${charName(benchmarks.characterId!)} ${move.label}` : move.label, color: MOVE_TREND_COLORS[index % MOVE_TREND_COLORS.length]!, kind: "mine" as const, connectNulls: true },
+    ...(showOpp ? [{ key: `opp-move-${index}`, label: `${move.label} — ${opponent}`, color: OPP_SERIES_COLOR, kind: "opponent" as const, dash: "5 4", connectNulls: true }] : []),
     ...EXECUTION_BENCHMARK_STYLES.filter(style => benchmarkValues.has(`benchmark:${style.key}:move-${index}`)).map(style => ({
       key: `benchmark:${style.key}:move-${index}`, label: `${style.label} · ${move.label}`, color: style.color, kind: "reference" as const, dash: style.dash,
     })),
@@ -1404,7 +1520,7 @@ function MoveMetricChart({ games, moves, benchmarks, metric, setMetric }: {
       <div className="panel-heading-row">
         <div>
           <h2 className="panel-title">Move trend — {ROLLING_WINDOW}-game rolling average</h2>
-          <button
+          {side === "me" && <button type="button"
             className={`chip move-trend-opponent ${showOpp ? "on" : ""}`}
             aria-pressed={showOpp}
             disabled={!hasOpponentMoveData}
@@ -1413,8 +1529,8 @@ function MoveMetricChart({ games, moves, benchmarks, metric, setMetric }: {
             onClick={() => setShowOpp((value) => !value)}
           >
             <span className="dot" style={{ background: OPP_SERIES_COLOR, opacity: showOpp ? 1 : 0.35 }} />
-            vs opponents
-          </button>
+            vs {opponent}
+          </button>}
         </div>
         <div className="panel-controls">
           <div className="panel-control">
@@ -1449,7 +1565,7 @@ function MoveMetricChart({ games, moves, benchmarks, metric, setMetric }: {
             Metric
             <select value={metric} onChange={(e) => setMetric(e.target.value as MoveMetricKey)}>
               {MOVE_METRIC_CHOICES.map((m) => (
-                <option key={m.key} value={m.key}>{m.label}</option>
+                <option key={m.key} value={m.key}>{moveMetricLabel(m.key, m.label, side)}</option>
               ))}
             </select>
           </label>
@@ -1462,7 +1578,7 @@ function MoveMetricChart({ games, moves, benchmarks, metric, setMetric }: {
         </div>
       ) : !hasData ? (
         <div className="empty-note">
-          Nothing to plot for the selected {activeMoves.length === 1 ? "move" : "moves"} — {def.label}.{" "}
+          Nothing to plot for the selected {activeMoves.length === 1 ? "move" : "moves"} — {metricLabel}.{" "}
           {MOVE_METRIC_EMPTY[metric] ?? "Those moves don't land in these games."}
         </div>
       ) : (
@@ -1486,14 +1602,14 @@ function MoveMetricChart({ games, moves, benchmarks, metric, setMetric }: {
                   const d = payload?.[0]?.payload?.date;
                   return d ? `Game ${v} — ${dayTick(d)}` : `Game ${v}`;
                 }}
-                formatter={(v, name) => [`${num(Number(v), def.digits)}${def.unit}`, `${String(name)} — ${def.label}`]}
+                formatter={(v, name) => [`${num(Number(v), def.digits)}${def.unit}`, `${String(name)} — ${metricLabel}`]}
               />
               {renderChartLines(lines, emphasis.active)}
             </LineChart>
           </ResponsiveContainer>
           <ExecutionChartLegend lines={lines} emphasis={emphasis} />
           <div className="hint">
-            {def.label} over the previous {ROLLING_WINDOW} games, across all{" "}
+            {metricLabel} over the previous {ROLLING_WINDOW} games, across all{" "}
             {games.length.toLocaleString()} games in this filter
             {games.length > MAX_SERIES_POINTS ? `, sampled down to ${MAX_SERIES_POINTS.toLocaleString()} points` : ""}.
           </div>
@@ -1501,7 +1617,7 @@ function MoveMetricChart({ games, moves, benchmarks, metric, setMetric }: {
           <details className="hint execution-chart-method">
             <summary>Move measurements</summary>
             <p>The last point matches the Move effectiveness table below.
-            Attempted/game correctly reaches zero when you did not initiate the move; gaps mean the selected metric is
+            Attempted/game reaches zero in measured windows with zero initiations. Gaps mean the selected metric is
             unavailable, such as initiation counts for throws or outcomes for utility specials. SSBMStats Community move rates are approximate because
             public game counts are privacy-rounded; damage and kill shares cover published move rows.
             </p>
@@ -1540,54 +1656,78 @@ function TechKpi({ summary }: { summary: ExecutionSummary }) {
 export function Execution({
   games,
   isDemo = false,
+  demoGames,
   selectedCharacterId,
   selectedOpponentCharacterId,
   selectedStageId = null,
+  selectedOpponentCode = null,
+  onSelectOpponentCharacter,
   onAnalyzeInteractions,
   onSelectAnalysisFiles,
   analyzingInteractions = false,
 }: {
   games: ResolvedGame[];
   isDemo?: boolean;
+  demoGames?: ResolvedGame[];
   selectedCharacterId: number | null;
   selectedOpponentCharacterId: number | null;
   selectedStageId?: number | null;
+  selectedOpponentCode?: string | null;
+  onSelectOpponentCharacter: (id: number | null) => void;
   onAnalyzeInteractions?: () => void;
   onSelectAnalysisFiles?: () => void;
   analyzingInteractions?: boolean;
 }) {
-  const [moveMetric, setMoveMetric] = useState<MoveMetricKey>("attemptsPerGame");
+  const [moveSide, setMoveSide] = useState<"me" | "opp">("me");
+  const [yourMoveMetric, setYourMoveMetric] = useState<MoveMetricKey>("attemptsPerGame");
+  const [opponentMoveMetric, setOpponentMoveMetric] = useState<MoveMetricKey>("killShare");
   const [comparisonSource, setComparisonSource] = useState<ComparisonSource>("master");
+  const moveHeading = useRef<HTMLHeadingElement>(null);
+  const selectOpponent = (id: number | null) => {
+    onSelectOpponentCharacter(id);
+    moveHeading.current?.focus();
+  };
+  const demoReferenceGames = isDemo ? demoGames ?? games : undefined;
   // The charts cover the whole filter; everything under them describes current
   // form, so it reads the trailing window the charts smooth over. The same
   // number on purpose — see ROLLING_WINDOW.
   const recentGames = useMemo(() => games.slice(-ROLLING_WINDOW), [games]);
   const summary = useMemo(() => executionSummary(games), [games]);
+  const stockTiming = useMemo(() => stockTimingSummary(recentGames), [recentGames]);
   const actions = useMemo(() => actionAverages(recentGames), [recentGames]);
   const neutral = useMemo(() => neutralSummary(recentGames), [recentGames]);
-  // One pass over the whole filter feeds the move picker and the impact split;
-  // the window pass feeds the two tables that report current habits.
-  const career = useMemo(() => moveTable(games), [games]);
-  const recentMoves = useMemo(() => moveTable(recentGames), [recentGames]);
-  const loadedBenchmarks = useExecutionBenchmarks(games, isDemo, selectedCharacterId, selectedOpponentCharacterId, selectedStageId);
+  const loadedBenchmarks = useExecutionBenchmarks(games.length > 0, demoReferenceGames, selectedCharacterId, selectedOpponentCharacterId, selectedStageId);
   const benchmarks = { ...loadedBenchmarks, comparisonSource };
   const interactionPanel = <Interactions games={recentGames} isDemo={isDemo} onAnalyze={onAnalyzeInteractions}
     onSelectReplayFiles={onSelectAnalysisFiles} analyzing={analyzingInteractions}
     benchmarkScope={{ characterId: selectedCharacterId, opponentCharacterId: selectedOpponentCharacterId, stageId: selectedStageId }} />;
-  if (games.length < 2) return <>{interactionPanel}<div className="empty-note">Not enough games for execution trends.</div></>;
+  if (games.length === 0) return <>{interactionPanel}<div className="empty-note">No games match the current filters.</div></>;
   return (
     <>
-      <div className="kpi-strip compact">
+      <div className="kpi-strip compact execution-kpis">
+        <Kpi label={`Avg KO % — last ${recentGames.length} games`} value={stockPercent(stockTiming.avgKoPct)} delta={countNoun(stockTiming.kos, "move-attributed KO")} />
+        <Kpi label={`Avg death % — last ${recentGames.length} games`} value={stockPercent(stockTiming.avgDeathPct)} delta={countNoun(stockTiming.deaths, "move-attributed death")} />
         <Kpi label={`L-cancel success % — last ${summary.games}`} value={summary.lCancel !== null ? `${num(summary.lCancel, 1)}%` : "—"} />
         <TechKpi summary={summary} />
         <Kpi label={`Openings / kill — last ${summary.games}`} value={num(summary.opk, 2)} />
         <Kpi label={`Damage / opening — last ${summary.games}`} value={num(summary.dpo, 1)} />
         <Kpi label={`Inputs / min — last ${summary.games}`} value={int(summary.ipm)} />
+        <div className="kpi">
+          <div className="label">Actions / min — last {actions.covered} games</div>
+          <dl className="execution-action-readout">
+            {actions.rows.filter(row => ["wavedashes", "wavelands", "dashDances", "crouchCancels"].includes(row.key)).map(row => (
+              <Fragment key={row.key}><dt>{row.label}</dt><dd>{num(row.perMinute, 1)}</dd></Fragment>
+            ))}
+          </dl>
+        </div>
       </div>
+      <p className="hint stock-percent-method">{STOCK_PERCENT_METHOD} Avg KO % is your opponents’ percent when you take a stock. Avg death % is your percent when they take one.</p>
 
       <div className="execution-reference-controls">
         <div className="execution-chart-guidance"><strong>Your trend is the solid line.</strong><span className="hint">Hover or focus a legend label to emphasize its line. All available references stay visible.</span></div>
+        <a className="execution-move-link" href="#execution-moves">Jump to move analysis ↓</a>
       </div>
+      <ReferenceScope benchmarks={benchmarks} />
       <div className="execution-reference-notes">
         <RankedBenchmarkSource
           state={benchmarks.rankedState ?? { manifest: null, loading: false, error: null }}
@@ -1597,18 +1737,16 @@ export function Execution({
           <BenchmarkFootnote />
         </RankedBenchmarkSource>
       </div>
-      <RollingExecChart games={games} benchmarks={benchmarks} />
+      {games.length >= 2 && <RollingExecChart games={games} benchmarks={benchmarks} />}
 
-      <MoveMetricChart games={games} moves={career.rows} benchmarks={benchmarks} metric={moveMetric} setMetric={setMoveMetric} />
-
-      <PerGameMetricChart
+      {games.length >= 2 && <PerGameMetricChart
         title={`Actions — per game, ${ROLLING_WINDOW}-game rolling average`}
         games={games}
         series={ACTION_SERIES}
         defaults={["wavedashes"]}
         benchmarks={benchmarks}
         recentActions={actions}
-      />
+      />}
 
       <div className="panel">
         <h2>Neutral summary (past {neutral.covered.toLocaleString()} games)</h2>
@@ -1672,7 +1810,7 @@ export function Execution({
               totals. Share is your count ÷ the game total, so over 50% means you're winning that kind of exchange
               more often than your opponents. The % breakdown columns show the in-place / in / away composition of your ground techs and
               your opponents' ground techs. Benchmark % is the fixed successful-ground-tech mix for {archiveBenchmarkLabel(benchmarks)},
-              following the Me and Vs character filters.
+              following the Your character and Opponent character filters.
             </div>
           </>
         )}
@@ -1743,50 +1881,144 @@ export function Execution({
         )}
       </div>
 
-      <MovesSection games={games} career={career} recent={recentMoves} benchmarks={benchmarks} metric={moveMetric} setMetric={setMoveMetric} interactionPanel={interactionPanel} />
+      <div className="panel move-analysis-heading" id="execution-moves">
+        <div className="panel-heading-row">
+          <div>
+            <h2 className="panel-title" ref={moveHeading} tabIndex={-1}>Move analysis</h2>
+            <div className="hint">
+              {selectedCharacterId === null ? "Any of your characters" : `Playing as ${charName(selectedCharacterId)}`} · {selectedOpponentCharacterId === null ? "Any opponent character" : `Against ${charName(selectedOpponentCharacterId)}`}
+              {selectedOpponentCode && ` · ${selectedOpponentCode}`}
+              {selectedStageId !== null && ` · ${stageName(selectedStageId)}`} · {countNoun(recentGames.length, "recent filtered game")}
+            </div>
+          </div>
+          <div className="panel-controls">
+            <label>Move perspective
+              <select value={moveSide} onChange={event => setMoveSide(event.target.value === "opp" ? "opp" : "me")}>
+                <option value="me">Your offense</option>
+                <option value="opp">Opponent offense</option>
+              </select>
+            </label>
+          </div>
+        </div>
+        {moveSide === "opp" && selectedOpponentCharacterId !== null && (
+          <button type="button" className="chip" onClick={() => selectOpponent(null)}>View all opponent characters</button>
+        )}
+      </div>
+      {moveSide === "me" ? (
+        <MoveAnalysis games={games} recentGames={recentGames} benchmarks={benchmarks} metric={yourMoveMetric} setMetric={setYourMoveMetric} />
+      ) : selectedOpponentCharacterId === null ? (
+        <OpponentScouting recentGames={recentGames} onSelect={selectOpponent} />
+      ) : (
+        <OpponentMoveAnalysis key={selectedOpponentCharacterId} games={games} recentGames={recentGames} demoGames={demoReferenceGames}
+          attackerId={selectedOpponentCharacterId} defenderId={selectedCharacterId} stageId={selectedStageId}
+          comparisonSource={comparisonSource} metric={opponentMoveMetric} setMetric={setOpponentMoveMetric} />
+      )}
+      {interactionPanel}
+      {moveSide === "me" && <MoveImpactPanel games={games} />}
     </>
   );
 }
 
-/**
- * Per-move damage, kills, openings, and the volume-vs-wins impact analysis.
- *
- * Both move-table passes are computed by the caller and handed down: `recent`
- * is the trailing window the first two tables report, `career` the whole
- * filter, which the impact split needs for its medians to mean anything and
- * the move picker needs so its dropdown isn't cut down to the window.
- */
+type MoveAnalysisProps = {
+  games: ResolvedGame[];
+  recentGames: ResolvedGame[];
+  metric: MoveMetricKey;
+  setMetric: (metric: MoveMetricKey) => void;
+};
+
+function OpponentMoveAnalysis({ demoGames, attackerId, defenderId, stageId, comparisonSource, ...props }: MoveAnalysisProps & {
+  demoGames?: ResolvedGame[];
+  attackerId: number;
+  defenderId: number | null;
+  stageId: number | null;
+  comparisonSource: ComparisonSource;
+}) {
+  const benchmarks = useExecutionBenchmarks(props.games.length > 0, demoGames, attackerId, defenderId, stageId);
+  return <MoveAnalysis {...props} side="opp" benchmarks={{ ...benchmarks, comparisonSource }} />;
+}
+
+function MoveAnalysis({ games, recentGames, benchmarks, metric, setMetric, side = "me" }: MoveAnalysisProps & {
+  benchmarks: ExecutionBenchmarks;
+  side?: "me" | "opp";
+}) {
+  const chartMoves = useMemo(() => {
+    const { rows } = moveTable(games, side);
+    return side === "opp" ? rows.sort((a, b) => b.kills - a.kills || b.damage - a.damage) : rows;
+  }, [games, side]);
+  const recent = useMemo(() => moveTable(recentGames, side), [recentGames, side]);
+  const references = { ...benchmarks, ...benchmarks.rankedMoves };
+  return <>
+    {side === "opp" && <OpponentMoveSummary recent={recent} windowGames={recentGames.length} characterId={benchmarks.characterId!} />}
+    {games.length >= 2 && <MoveMetricChart games={games} moves={chartMoves} benchmarks={references} metric={metric} setMetric={setMetric} side={side} />}
+    <MovesSection games={games} recent={recent} benchmarks={references} metric={metric} setMetric={setMetric} side={side} />
+  </>;
+}
+
+type MoveLeaders = ReturnType<typeof opponentMoveLeaders>;
+
+function MoveLeaderList({ moves }: { moves: readonly (MoveLeaders["openings"][number] | MoveLeaders["finishers"][number])[] }) {
+  if (moves.length === 0) return <>—</>;
+  return <ul className="move-leader-list">{moves.map(move => <li key={move.label}>
+    {move.label} <span className="sample-note">{pct(move.share, 0)} ({move.count})
+      {"avgDeathPct" in move && move.avgDeathPct !== null && ` · avg death ${num(move.avgDeathPct, 0)}%`}
+    </span>
+  </li>)}</ul>;
+}
+
+function OpponentScouting({ recentGames, onSelect }: { recentGames: ResolvedGame[]; onSelect: (id: number) => void }) {
+  const rows = useMemo(() => opponentMoveScouting(recentGames), [recentGames]);
+  return <div className="panel">
+    <h2>How opponents open you up and take stocks</h2>
+    <p className="hint">Grouped by opponent character within your {countNoun(recentGames.length, "latest filtered game")}. Select a character to see up to {ROLLING_WINDOW} recent games against them within your other filters.</p>
+    {rows.length === 0 ? <div className="empty-note">No opponent games in this window.</div> : <MatrixScroll><table>
+      <thead><tr><th>Opponent character</th><th className="data">Measured games</th><th>Top openings</th><th>Top finishers</th></tr></thead>
+      <tbody>{rows.map(row => <tr key={row.characterId}>
+        <th scope="row"><button type="button" className="chip" onClick={() => onSelect(row.characterId)} aria-label={`Filter to ${charName(row.characterId)} and show their moves`}>{charName(row.characterId)}</button></th>
+        <td className="data">{row.covered} of {row.games}{row.covered < 10 && <span className="sample-note">{row.covered > 0 ? "Small sample" : "No move data"}</span>}</td>
+        <td><MoveLeaderList moves={row.openings} /></td>
+        <td><MoveLeaderList moves={row.finishers} /></td>
+      </tr>)}</tbody>
+    </table></MatrixScroll>}
+    <p className="hint">Shares use recorded openings or move-attributed KOs for that character. Grab follow-ups group openings whose first recorded hit was a throw or pummel.</p>
+  </div>;
+}
+
+function OpponentMoveSummary({ recent, windowGames, characterId }: { recent: ReturnType<typeof moveTable>; windowGames: number; characterId: number }) {
+  const leaders = useMemo(() => opponentMoveLeaders(recent.rows), [recent.rows]);
+  return <div className="panel">
+    <h2>{charName(characterId)} offense against you</h2>
+    <p className="hint">{recent.covered} of {countNoun(windowGames, "recent filtered game")} measured.</p>
+    {recent.covered === 0 ? <div className="empty-note">No opponent move data in this window.</div> : <div className="move-scouting-summary">
+      <div><h3 className="table-subhead">Top openings</h3><MoveLeaderList moves={leaders.openings} /></div>
+      <div><h3 className="table-subhead">Top finishers</h3><MoveLeaderList moves={leaders.finishers} /></div>
+    </div>}
+    <p className="hint">Grab follow-ups group openings whose first recorded hit was a throw or pummel.</p>
+  </div>;
+}
+
 function MovesSection({
   games,
-  career,
   recent,
   benchmarks,
   metric,
   setMetric,
-  interactionPanel,
+  side = "me",
 }: {
   games: ResolvedGame[];
-  career: { rows: MoveRow[]; covered: number };
-  recent: { rows: MoveRow[]; covered: number };
+  recent: ReturnType<typeof moveTable>;
   benchmarks: ExecutionBenchmarks;
   metric: MoveMetricKey;
   setMetric: (metric: MoveMetricKey) => void;
-  interactionPanel: ReactNode;
+  side?: "me" | "opp";
 }) {
+  const opponentOffense = side === "opp";
   const comparisonSource = benchmarks.comparisonSource ?? "master";
   type OpeningSortKey = "diamond" | "master" | "openings" | "tournament" | "pro" | "share" | "tournamentShare" | "damage";
-  const [minMoveUsageInput, setMinMoveUsageInput] = useState("3");
   const [minOpeningShareInput, setMinOpeningShareInput] = useState("3");
   const [minDamageShareInput, setMinDamageShareInput] = useState("2");
   const [moveFocus, setMoveFocus] = useState("all");
   const [openingSortKey, setOpeningSortKey] = useState<OpeningSortKey | null>(null);
   const hasStaleStats = useMemo(() => games.some((game) => !hasCurrentStats(game.rec)), [games]);
-  // Moves and actions ride the same heavy-vs-light analysis, one sorted table.
-  const impact = useMemo(
-    () => [...moveImpact(games), ...actionImpact(games)].sort((a, b) => (a.delta ?? 0) - (b.delta ?? 0)),
-    [games],
-  );
-  const minMoveUsage = Math.min(100, Math.max(1, Math.round(Number(minMoveUsageInput) || 1)));
   const openingShareValue = Number(minOpeningShareInput);
   const minOpeningShare = minOpeningShareInput.trim() !== "" && Number.isFinite(openingShareValue)
     ? Math.min(100, Math.max(0, Math.round(openingShareValue * 10) / 10))
@@ -1821,39 +2053,38 @@ function MovesSection({
   const minDamageShare = minDamageShareInput.trim() !== "" && Number.isFinite(damageShareValue)
     ? Math.min(100, Math.max(0, Math.round(damageShareValue * 10) / 10))
     : 2;
-  const visibleEffectivenessRows = useMemo(
-    () => recent.rows.filter((row) => {
+  const finishingMetric = metric === "killsPerGame" || metric === "killShare" || metric === "avgKillPct";
+  const applyDamageMinimum = moveFocus === "all" && (!opponentOffense || !finishingMetric)
+    && metric !== "noHitPerGame" && metric !== "noHitRate";
+  const visibleEffectivenessRows = useMemo(() => {
+    const rows = recent.rows.filter((row) => {
       if (specialMoveId(moveFocus) !== null && row.key !== moveFocus) return false;
       if (metric === "noHitPerGame" || metric === "noHitRate" || moveFocus === "specials") return specialMoveId(row.key) !== null;
       if (specialMoveId(moveFocus) !== null) return true;
+      if (opponentOffense && finishingMetric) return row.kills > 0;
       if ((metric === "attemptsPerGame" || metric === "whiffedPerGame") && (row.attempts ?? 0) > 0) return true;
       return (row.dmgShare ?? 0) * 100 >= minDamageShare;
-    }),
-    [recent.rows, minDamageShare, moveFocus, metric],
-  );
+    });
+    if (opponentOffense && finishingMetric) rows.sort((a, b) => b.kills - a.kills || a.label.localeCompare(b.label));
+    return rows;
+  }, [recent.rows, minDamageShare, moveFocus, metric, opponentOffense, finishingMetric]);
   const metricDef = MOVE_METRIC_CHOICES.find((choice) => choice.key === metric)!;
+  const metricLabel = moveMetricLabel(metric, metricDef.label, side);
   const focusedSpecialId = specialMoveId(moveFocus);
   const specialOutcomeReason = benchmarks.characterId === null || focusedSpecialId === null
     ? null : getSpecialMoveCapability(benchmarks.characterId, focusedSpecialId).reason;
   const formatMoveMetric = (value: number | null) => value === null ? "—" : `${num(value, metricDef.digits)}${metricDef.unit}`;
-  // The percentage threshold applies only to move share. Action usage is a
-  // different unit (/min), so it stays visible at every threshold.
-  const visibleImpact = useMemo(
-    () => impact.filter((row) => row.usageKind === "perMinute" || row.avgShare * 100 >= minMoveUsage),
-    [impact, minMoveUsage],
-  );
-  if (career.rows.length === 0) {
+  if (recent.rows.length === 0) {
     return (
-      <><div className="panel">
+      <div className="panel">
         <h2>Moves</h2>
         <div className="empty-note">
-          No per-move data is available in these games.
+          {recent.covered === 0 ? "No per-move data is available in this window." : "No moves were recorded in this window."}
           {hasStaleStats && <> Older measurements update automatically when their replay files are accessible.</>}
         </div>
-      </div>{interactionPanel}</>
+      </div>
     );
   }
-  const deltaColor = (d: number | null) => (d === null ? undefined : { color: d >= 0 ? "#3fcf8e" : "#f0564f" });
   const openingSortableHeader = (key: OpeningSortKey, label: string, sampleNote?: string) => {
     const active = openingSortKey === key;
     return (
@@ -1880,7 +2111,7 @@ function MovesSection({
               Compare metric
               <select value={metric} onChange={(e) => setMetric(e.target.value as MoveMetricKey)}>
                 {MOVE_METRIC_CHOICES.map((choice) => (
-                  <option key={choice.key} value={choice.key}>{choice.label}</option>
+                  <option key={choice.key} value={choice.key}>{moveMetricLabel(choice.key, choice.label, side)}</option>
                 ))}
               </select>
             </label>
@@ -1895,7 +2126,7 @@ function MovesSection({
                 <option value="down-b">Down B</option>
               </select>
             </label>
-            <label>
+            {!(opponentOffense && finishingMetric) && <label>
               Minimum damage share
               <span className="number-suffix">
                 <input
@@ -1904,28 +2135,29 @@ function MovesSection({
                   max="100"
                   step="1"
                   inputMode="decimal"
-                  disabled={moveFocus !== "all"}
+                  disabled={!applyDamageMinimum}
                   value={minDamageShareInput}
                   onChange={(e) => setMinDamageShareInput(e.target.value)}
                   onBlur={() => setMinDamageShareInput(String(minDamageShare))}
                 />
                 <span aria-hidden="true">%</span>
               </span>
-            </label>
+            </label>}
           </div>
         </div>
+        <ReferenceScope benchmarks={benchmarks} />
         <MatrixScroll><table>
           <thead>
             <tr>
               <th>Move</th>
-              <th className="data metric-header-wrap">You<span className="sample-note">{metricDef.label}</span></th>
-              {RANKED_TIERS.map(tier => <th key={tier} className="data metric-header-wrap">{BENCHMARK_LABELS[tier]}<span className="sample-note">{metricDef.label}</span><span className="sample-note">{archiveBenchmarkSample(benchmarks[tier])}</span></th>)}
-              <th className="data metric-header-wrap">{BENCHMARK_LABELS.community}<span className="sample-note">{metricDef.label}</span></th>
-              <th className="data metric-header-wrap">{BENCHMARK_LABELS.tournament}<span className="sample-note">{metricDef.label}</span><span className="sample-note">{archiveBenchmarkSample(benchmarks.tournament)}</span></th>
-              <th className="data metric-header-wrap">{BENCHMARK_LABELS.pro}<span className="sample-note">{metricDef.label}</span><span className="sample-note">{archiveBenchmarkSample(benchmarks.pro, true)}</span></th>
-              <th className="data">My dmg share</th>
-              <th className="data">My kill share</th>
-              <th className="data">My L-cancel</th>
+              <th className="data metric-header-wrap">{opponentOffense ? `${charName(benchmarks.characterId!)} against you` : benchmarks.characterId === null ? "You · all your characters" : `You as ${charName(benchmarks.characterId)}`}<span className="sample-note">{metricLabel}</span></th>
+              {RANKED_TIERS.map(tier => <th key={tier} className="data metric-header-wrap">{BENCHMARK_LABELS[tier]}<span className="sample-note">{archiveBenchmarkSample(benchmarks[tier])}</span></th>)}
+              <th className="data metric-header-wrap">{BENCHMARK_LABELS.community}<span className="sample-note">All defenders</span></th>
+              <th className="data metric-header-wrap">{BENCHMARK_LABELS.tournament}<span className="sample-note">{archiveBenchmarkSample(benchmarks.tournament)}</span></th>
+              <th className="data metric-header-wrap">{BENCHMARK_LABELS.pro}<span className="sample-note">{archiveBenchmarkSample(benchmarks.pro, true)}</span></th>
+              <th className="data">{opponentOffense ? "Damage taken share" : "My damage share"}</th>
+              <th className="data">{opponentOffense ? "Deaths" : "My kill share"}</th>
+              <th className="data">{opponentOffense ? "Opponent L-cancel" : "My L-cancel"}</th>
             </tr>
           </thead>
           <tbody>
@@ -1960,7 +2192,7 @@ function MovesSection({
                   <td className="data">{formatMoveMetric(tournamentValue)}{archiveMoveSample(benchmarks.tournament, r.key, metric) && <span className="sample-note">{archiveMoveSample(benchmarks.tournament, r.key, metric)}</span>}</td>
                   <td className="data">{formatMoveMetric(archiveMoveBenchmark(benchmarks.pro, r.key, metric))}{archiveMoveSample(benchmarks.pro, r.key, metric) && <span className="sample-note">{archiveMoveSample(benchmarks.pro, r.key, metric)}</span>}</td>
                   <td className="data">{pct(r.dmgShare, 0)}</td>
-                  <td className="data">{pct(r.killShare, 0)}</td>
+                  <td className="data">{opponentOffense ? int(r.kills) : pct(r.killShare, 0)}</td>
                   <td className="data" title={r.lCancelAttempts ? `${r.lCancelAttempts.toLocaleString()} attempts` : undefined}>
                     {pct(r.lCancelPct)}
                     {r.lCancelAttempts > 0 && <span className="sample-note">{r.lCancelAttempts.toLocaleString()} att.</span>}
@@ -1970,7 +2202,9 @@ function MovesSection({
             })}
             {visibleEffectivenessRows.length === 0 && (
               <tr><td colSpan={10} className="empty-note">
-                {moveFocus === "all" ? "No moves meet this damage-share minimum. Lower the minimum to show more moves." : "No special-move data in your recent window for this selection."}
+                {applyDamageMinimum ? "No moves meet this damage-share minimum. Lower the minimum to show more moves."
+                  : opponentOffense && finishingMetric && moveFocus === "all" ? "No move-attributed deaths in this window."
+                    : "No move data in this window for this selection."}
               </td></tr>
             )}
           </tbody>
@@ -1981,18 +2215,18 @@ function MovesSection({
         {hasStaleStats && <div className="hint">Some cached replays use older statistics. They update automatically when their replay files are accessible.</div>}
         {(metric === "noHitPerGame" || metric === "noHitRate") && specialOutcomeReason && <div className="hint">{charName(benchmarks.characterId!)}: {specialOutcomeReason}</div>}
         <div className="hint">
-          Your most recent {recent.covered.toLocaleString()} games; the selected measure also updates the trend above.
-          Diamond Slippi, Master Slippi, Tournament, and Pro Tournament are fixed references for {archiveBenchmarkLabel(benchmarks)}.
-          Highlighting compares with {BENCHMARK_LABELS[comparisonSource]}; stronger color means a larger difference, not better play.
+          {countNoun(recent.covered, "measured game")}. The selected measure also updates the move trend.
+          Highlight intensity shows the size of the difference from {BENCHMARK_LABELS[comparisonSource]}.
           SSBMStats Community uses privacy-rounded game counts and published move rows.
           {metric === "lCancelPct" && " L-cancel includes whiffed landings; the headline also corrects for edge-cancels."}
-          {moveFocus === "all" && metric !== "noHitPerGame" && metric !== "noHitRate" ? ` Moves below ${minDamageShare}% of your damage are hidden, except tracked attempts.` : " Special-move selections ignore the damage-share minimum."}
+          {applyDamageMinimum && ` The damage-share minimum is ${minDamageShare}%, with tracked attempts retained.`}
+          {opponentOffense && finishingMetric && " Death statistics use move-attributed stock losses."}
         </div>
       </div>
 
       <div className="panel">
         <div className="panel-heading-row">
-          <h2 className="panel-title">Openings — which move starts your offense (past {recent.covered.toLocaleString()} games)</h2>
+          <h2 className="panel-title">{opponentOffense ? "Openings — how opponents start offense against you" : "Openings — which move starts your offense"} (past {recent.covered.toLocaleString()} games)</h2>
           <div className="panel-controls">
             <label>
               Minimum opening share
@@ -2012,17 +2246,18 @@ function MovesSection({
             </label>
           </div>
         </div>
-        <table>
+        <ReferenceScope benchmarks={benchmarks} includeCommunity={false} />
+        <MatrixScroll><table>
           <thead>
             <tr>
               <th>Move</th>
-              {openingSortableHeader("openings", "Openings / game")}
+              {openingSortableHeader("openings", opponentOffense ? "Openings against you / game" : "Openings / game")}
               {RANKED_TIERS.map(tier => <Fragment key={tier}>{openingSortableHeader(tier, BENCHMARK_LABELS[tier] + " / game", archiveBenchmarkSample(benchmarks[tier]))}</Fragment>)}
               {openingSortableHeader("tournament", "Tournament / game", archiveBenchmarkSample(benchmarks.tournament))}
               {openingSortableHeader("pro", BENCHMARK_LABELS.pro + " / game", archiveBenchmarkSample(benchmarks.pro, true))}
-              {openingSortableHeader("share", "My share % of openings")}
+              {openingSortableHeader("share", opponentOffense ? "Share of openings against you" : "My share % of openings")}
               {openingSortableHeader("tournamentShare", "Tournament share % of openings", archiveBenchmarkSample(benchmarks.tournament))}
-              {openingSortableHeader("damage", "My damage per opening")}
+              {openingSortableHeader("damage", opponentOffense ? "Damage taken / opening" : "My damage per opening")}
             </tr>
           </thead>
           <tbody>
@@ -2055,22 +2290,26 @@ function MovesSection({
                 </tr>
               );
             })}
+            {visibleOpeningRows.length === 0 && <tr><td colSpan={9} className="empty-note">No openings meet this minimum in the current window.</td></tr>}
           </tbody>
-        </table>
+        </table></MatrixScroll>
         <div className="hint">
-          The first move of each conversion, over your most recent {recent.covered.toLocaleString()} games in this
-          filter. Ranked and tournament samples are fixed openings-per-game benchmarks for {archiveBenchmarkLabel(benchmarks)};
-          a dash means that archive has no qualifying published sample. High
-          damage-per-opening moves are the neutral wins worth hunting; pair with openings/kill above to see whether
-          you're converting them. A short window makes rare openings noisy. Moves below {minOpeningShare}% of your
-          openings are hidden. Your openings-per-game cell uses the same red-above/blue-below benchmark gradient as
-          the selected move metric above.
+          Openers use the first damaging move in each recorded conversion. The table shows moves that account for at least {minOpeningShare}% of those openings.
+          A dash indicates an unavailable measurement.
         </div>
       </div>
+    </>
+  );
+}
 
-      {interactionPanel}
-
-      {impact.length > 0 && (
+function MoveImpactPanel({ games }: { games: ResolvedGame[] }) {
+  const [minMoveUsageInput, setMinMoveUsageInput] = useState("3");
+  const minMoveUsage = Math.min(100, Math.max(1, Math.round(Number(minMoveUsageInput) || 1)));
+  const impact = useMemo(() => [...moveImpact(games), ...actionImpact(games)].sort((a, b) => (a.delta ?? 0) - (b.delta ?? 0)), [games]);
+  const visibleImpact = impact.filter((row) => row.usageKind === "perMinute" || row.avgShare * 100 >= minMoveUsage);
+  if (impact.length === 0) return null;
+  const deltaColor = (d: number | null) => (d === null ? undefined : { color: d >= 0 ? "#3fcf8e" : "#f0564f" });
+  return (
         <div className="panel">
           <div className="panel-heading-row">
             <h2 className="panel-title">Move impact — volume vs wins</h2>
@@ -2128,8 +2367,6 @@ function MovesSection({
             never filtered by this control. Visible moves under 2% are faded because their deltas run noisy.
           </div>
         </div>
-      )}
-    </>
   );
 }
 

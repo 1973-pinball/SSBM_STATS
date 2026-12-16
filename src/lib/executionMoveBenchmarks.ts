@@ -41,6 +41,7 @@ export function localMoveMetric(move: MoveRow | undefined, metric: MoveMetricKey
 }
 
 export function localMoveSample(move: MoveRow | undefined, metric: MoveMetricKey): string | undefined {
+  if (metric === "avgKillPct" && move?.kills) return creditedStocks(move.kills);
   if (!move || specialMoveId(move.key) === null) return undefined;
   if (metric === "attemptsPerGame" || metric === "whiffedPerGame") return move.attemptGames > 0 ? `${move.attemptGames.toLocaleString()} tracked games` : "No tracked games";
   if ((metric === "noHitPerGame" || metric === "noHitRate") && move.attemptGames === 0) return "No tracked games";
@@ -50,6 +51,10 @@ export function localMoveSample(move: MoveRow | undefined, metric: MoveMetricKey
 }
 
 export function archiveMoveSample(row: BenchmarkMetricRow | null, moveKey: string, metric: MoveMetricKey): string | undefined {
+  if (metric === "avgKillPct") {
+    const kills = groupedArchiveMove(row, moveKey)?.kills;
+    return kills ? creditedStocks(kills) : undefined;
+  }
   if (specialMoveId(moveKey) === null || !row) return undefined;
   const move = groupedArchiveMove(row, moveKey);
   const unavailable = (row.stats_version ?? 0) < CURRENT_STATS_VERSION ? "Archive reparse needed" : "No tracked games";
@@ -61,8 +66,11 @@ export function archiveMoveSample(row: BenchmarkMetricRow | null, moveKey: strin
   return undefined;
 }
 
-/** Highlighting must use the same capable-game sample as the displayed rate. */
+const creditedStocks = (count: number) => `${count.toLocaleString()} credited stock${count === 1 ? "" : "s"}`;
+
+/** Highlighting uses the measured sample behind the displayed rate or average. */
 export function localMoveComparisonGames(move: MoveRow, metric: MoveMetricKey, coveredGames: number): number {
+  if (metric === "avgKillPct") return move.kills;
   if (metric === "attemptsPerGame" || metric === "whiffedPerGame") return move.attemptGames;
   if (metric === "noHitPerGame" || metric === "noHitRate") return move.outcomeGames;
   return coveredGames;
@@ -71,6 +79,7 @@ export function localMoveComparisonGames(move: MoveRow, metric: MoveMetricKey, c
 export function archiveMoveComparisonGames(row: BenchmarkMetricRow | null, moveKey: string, metric: MoveMetricKey): number {
   if (!row) return 0;
   const move = groupedArchiveMove(row, moveKey);
+  if (metric === "avgKillPct") return move?.kills ?? 0;
   if (specialMoveId(moveKey) !== null && (metric === "attemptsPerGame" || metric === "whiffedPerGame")) return move?.attemptGames ?? 0;
   if (metric === "noHitPerGame" || metric === "noHitRate") return move?.outcomeGames ?? 0;
   return row.game_count;
