@@ -215,12 +215,14 @@ two Side B attempts with two no-hit outcomes. These are no longer coverage
 exclusions. Exact replay names remain in local QA evidence.
 Three separately reviewed Neutral B air-to-ground startup cases in the full
 corpus first appear above the native startup bound: one Young Link side at
-animation counter 2.33 and two Link sides at counter 2. The frozen detector
-conservatively leaves those sides' Neutral B usage unavailable; each exact
-exclusion is bound to its original replay hash and parser fingerprint in local
-QA. Their other three directions remain measured. No zero or numeric attempt
-count is inferred for the excluded direction; support for this startup variant
-is tracked in [issue #4](https://github.com/1973-pinball/SSBM_STATS/issues/4).
+animation counter 2.33 and two Link sides at counter 2. Parser stats v11 handles
+this narrowly: the preceding post-frame must be airborne and outside the bow
+family, the new grounded BowStart frame must contain a fresh B press, and its
+counter must match the audited landing-startup bound. Held inputs, later frames,
+and ordinary airborne-bow landings do not create attempts. The published stats6
+archive remains immutable and conservatively leaves those exact sides' Neutral B
+usage unavailable. Newly measured counts require a fresh archive revision built
+from the original replay evidence; no published dataset is modified in place.
 The full-cohort positive-coverage checks remain required; these benchmarks describe
 measured samples, not complete coverage of every replay side.
 

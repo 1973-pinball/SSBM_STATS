@@ -139,17 +139,17 @@ try {
   result = await syncRecords([analyzed], codes, result.knowledge);
   assert.equal(result.pushed, 0, "acknowledged upgrade does not repeat");
 
-  const parserCorrected = record(10);
+  const parserCorrected = record(CURRENT_STATS_VERSION);
   reset(); remote(analyzed);
   result = await syncRecords([parserCorrected], codes);
-  assert.equal(result.pushed, 1, "v10 parser correction upgrades compatible v9 cloud records");
-  assert.equal(uploads[0].stats_version, 10);
-  assert.equal(uploads[0].data.statsVersion, 10);
+  assert.equal(result.pushed, 1, "v11 parser correction upgrades compatible v9 cloud records");
+  assert.equal(uploads[0].stats_version, CURRENT_STATS_VERSION);
+  assert.equal(uploads[0].data.statsVersion, CURRENT_STATS_VERSION);
   result = await syncRecords([analyzed], codes, result.knowledge);
   assert.equal(result.pushed, 0, "a late v9 response cannot downgrade corrected parser output");
   reset(); remote(parserCorrected);
   result = await syncRecords([analyzed], codes);
-  assert.deepEqual(result.pulled, [parserCorrected], "v10 corrections restore across devices without relabelling v9");
+  assert.deepEqual(result.pulled, [parserCorrected], "v11 corrections restore across devices without relabelling v9");
 
   reset(); remote(record(CURRENT_STATS_VERSION + 1));
   result = await syncRecords([analyzed], codes);
@@ -194,7 +194,7 @@ try {
   const copiedAnalysis = record(9, "copy-z", { playedAt: copiedBase.playedAt });
   result = await syncRecords([copiedBase, copiedPrevious, copiedAnalysis], codes);
   assert.equal(result.pushed, 1); assert.equal(uploads[0].stats_version, 9, "duplicate paths upload the best payload once");
-  console.log("Cloud stats-version checks passed: compatible baselines preserved; v9 detector and v10 parser upgrades push/pull; old copies never downgrade newer data.");
+  console.log("Cloud stats-version checks passed: compatible baselines preserved; v9 detector and v11 parser upgrades push/pull; old copies never downgrade newer data.");
 } finally {
   await server.close();
   delete globalThis.__ssbmCloudVersionTest;

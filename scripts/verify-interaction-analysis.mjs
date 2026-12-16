@@ -32,11 +32,12 @@ try {
 
   const rec = (id, statsVersion) => ({ id, statsVersion, path: "fixture", playedAt: "2026-01-01T00:00:00Z", stageId: 31,
     isTeams: false, players: [0, 1].map(port => ({ port, connectCode: null, characterId: 2, techs: {}, actions: { crouchCancels: 0 } })) });
-  assert.equal(types.CURRENT_STATS_VERSION, 10);
+  assert.equal(types.CURRENT_STATS_VERSION, 11);
   assert.equal(types.INTERACTION_STATS_VERSION, 9);
   assert.equal(types.MIN_COMPATIBLE_STATS_VERSION, 6);
   const baseline = rec("a-old", 6), previousAnalysis = rec("b-previous", 7), previousRevision = rec("c-v8", 8), analyzed = rec("z-new", 9), stale = rec("stale", 5);
-  const parserCorrected = rec("zz-parser-corrected", 10);
+  const previousParserCorrection = rec("zz-v10", 10);
+  const parserCorrected = rec("zzz-parser-corrected", 11);
   assert.ok(types.hasCurrentStats(baseline), "baseline stays usable while recent-game analysis runs");
   assert.equal(types.needsStatsRepair(baseline), false, "no whole-library schema repair for interaction upgrades");
   assert.ok(types.needsInteractionAnalysis(baseline));
@@ -47,11 +48,11 @@ try {
   assert.equal(types.needsStatsRepair(previousRevision), false, "v8 never triggers whole-library schema repair");
   assert.ok(types.needsInteractionAnalysis(previousRevision), "v8 interaction metrics need the scoped v9 upgrade");
   assert.equal(types.needsInteractionAnalysis(analyzed), false, "unsupported v9 fields don't force endless reparsing");
-  for (const compatible of [baseline, previousAnalysis, previousRevision, analyzed]) {
+  for (const compatible of [baseline, previousAnalysis, previousRevision, analyzed, previousParserCorrection]) {
     assert.equal(types.needsParserRepair(compatible), true, "compatible rows can be refreshed without destructive migration");
   }
   for (const unchanged of [parserCorrected, stale, { ...analyzed, statsLevel: "header" },
-    { ...analyzed, parseError: "bad" }, rec("future", 11), rec("invalid", 8.5)]) {
+    { ...analyzed, parseError: "bad" }, rec("future", 12), rec("invalid", 8.5)]) {
     assert.equal(types.needsParserRepair(unchanged), false, "only successful compatible older full records enter parser repair");
   }
   assert.equal(types.hasCurrentStats(rec("invalid", 6.5)), false);
@@ -59,6 +60,8 @@ try {
   assert.equal(mergeGameRecords(baseline, analyzed), analyzed, "late old response can't downgrade analysis");
   assert.equal(mergeGameRecords(previousAnalysis, analyzed), analyzed, "v7 response cannot overwrite current v9");
   assert.equal(mergeGameRecords(previousRevision, analyzed), analyzed, "v8 response cannot overwrite current v9");
+  assert.equal(mergeGameRecords(analyzed, previousParserCorrection), previousParserCorrection, "v10 parser correction replaces v9");
+  assert.equal(mergeGameRecords(previousParserCorrection, parserCorrected), parserCorrected, "v11 landing correction replaces v10");
   assert.equal(mergeGameRecords(analyzed, parserCorrected), parserCorrected, "corrected parser output replaces v9 regardless of response order");
   assert.equal(mergeGameRecords(parserCorrected, analyzed), parserCorrected);
   assert.equal(mergeGameRecords({ ...analyzed, statsLevel: "header" }, baseline), baseline);
@@ -89,15 +92,15 @@ try {
   assert.match(partial, /Retry after any recording has finished/);
   assert.equal(interactionAnalysisFeedback([], ["unrelated"], ["unrelated"]), null);
 
-  const packs = new Map([[1, { id: 1, records: [baseline, previousAnalysis, previousRevision, analyzed, parserCorrected, stale] }]]);
-  const seen = new Set([baseline.id, previousAnalysis.id, previousRevision.id, analyzed.id, parserCorrected.id, stale.id]);
+  const packs = new Map([[1, { id: 1, records: [baseline, previousAnalysis, previousRevision, analyzed, previousParserCorrection, parserCorrected, stale] }]]);
+  const seen = new Set([baseline.id, previousAnalysis.id, previousRevision.id, analyzed.id, previousParserCorrection.id, parserCorrected.id, stale.id]);
   const stores = {
     packs: { toArray: async () => structuredClone([...packs.values()]), put: async pack => packs.set(pack.id, pack), delete: async id => packs.delete(id) },
     seen: { bulkDelete: async ids => ids.forEach(id => seen.delete(id)) },
   };
   const upgrade = db._versions.find(v => v._cfg.version === 20)._cfg.contentUpgrade;
   await upgrade({ table: name => { assert.ok(name in stores); return stores[name]; } });
-  assert.deepEqual(packs.get(1).records, [baseline, previousAnalysis, previousRevision, analyzed, parserCorrected]);
-  assert.deepEqual([...seen], [baseline.id, previousAnalysis.id, previousRevision.id, analyzed.id, parserCorrected.id], "v20 preserves compatible v6–10 baseline rows and seen markers");
+  assert.deepEqual(packs.get(1).records, [baseline, previousAnalysis, previousRevision, analyzed, previousParserCorrection, parserCorrected]);
+  assert.deepEqual([...seen], [baseline.id, previousAnalysis.id, previousRevision.id, analyzed.id, previousParserCorrection.id, parserCorrected.id], "v20 preserves compatible v6–11 baseline rows and seen markers");
   console.log("Interaction integration: full-stream coverage, scoped upgrade, newer-copy preference and v20 preservation passed.");
 } finally { await server.close(); }

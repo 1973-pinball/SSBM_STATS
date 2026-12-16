@@ -158,14 +158,16 @@ export function hasFullStats(rec: GameRecord): boolean {
  * Bump when a full replay parse gains fields that cannot be derived from an
  * older cached/cloud record. The marker lives inside the cloud JSON payload,
  * so no Supabase schema migration is needed.
- * Version 10 corrects bounded parsing at missing-END and rewritten-finalized
- * frame boundaries. Compatible v6–9 baselines remain visible while explicit
+ * Version 11 recognizes Link and Young Link Neutral B initiated on the exact
+ * air-to-ground transition when the landing frame carries a fresh B press.
+ * Version 10 corrected bounded parsing at malformed replay boundaries.
+ * Compatible v6–10 baselines remain visible while explicit
  * refresh or the latest filtered interaction window reparses available files.
  * Interaction detector compatibility stays at v9 (observed recovery hits).
  */
-export const CURRENT_STATS_VERSION = 10;
+export const CURRENT_STATS_VERSION = 11;
 export const INTERACTION_STATS_VERSION = 9;
-export const PARSER_CORRECTION_STATS_VERSION = 10;
+export const PARSER_CORRECTION_STATS_VERSION = 11;
 /** v6 baseline stats remain valid; contextual upgrades stay scoped to recent games. */
 export const MIN_COMPATIBLE_STATS_VERSION = 6;
 
@@ -199,7 +201,7 @@ export function needsStatsRepair(rec: GameRecord): boolean {
 
 /** Target a parser correction without releasing otherwise compatible cache rows.
  * Keep this separate from needsStatsRepair: historical DB migrations use that
- * predicate to remove obsolete payloads and must preserve v6–9 baselines. */
+ * predicate to remove obsolete payloads and must preserve v6–10 baselines. */
 export function needsParserRepair(rec: GameRecord): boolean {
   return rec.parseError === undefined && hasFullStats(rec)
     && Number.isInteger(rec.statsVersion)

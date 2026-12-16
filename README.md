@@ -26,8 +26,10 @@ Deployment evidence is recorded in the
 - **Expanded Pro Tournament:** the main archive now includes 98 mapped players,
   1,883 singles player-games, and 1,338 distinct games. Pooled comparisons retain
   eligible contributions even when individual player cells are too sparse.
-- **Parser corrections:** stats version 10 fixes headline calculations for
-  recordings with missing end events or rewritten finalized history. Existing
+- **Parser corrections:** stats version 11 recognizes Link and Young Link
+  Neutral B started on the exact landing frame when a fresh B press and the
+  full airborne-to-ground transition are present. Version 10 fixes headline
+  calculations for recordings with missing end events or rewritten finalized history. Existing
   saved stats update automatically when their replay files are accessible,
   including older games outside the current filters. Existing stats stay
   visible until their replacements are saved; unfinished work resumes on return.
