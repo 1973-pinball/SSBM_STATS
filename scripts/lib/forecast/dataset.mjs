@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 
 /**
- * Local-only, conservative normalization of cached Start.gg observations.
+ * Local-only, conservative normalization of cached tournament observations.
  * `sets` keeps one row per source set, including excluded rows, because an
  * incomplete/DQ set may still be important to the official bracket. Only rows
  * with `eligible === true` are suitable as historical match outcomes.
@@ -25,8 +25,9 @@ export function normalizeEvents(bundles) {
     if (bundle?.schemaVersion !== 1 || !sourceId(bundle.event?.id)) {
       throw new TypeError('Each bundle needs schemaVersion: 1 and a public event.id');
     }
-    if (bundle.provenance?.source !== 'start.gg') {
-      throw new TypeError('Each bundle must identify provenance.source as start.gg');
+    const system = bundle.provenance?.source;
+    if (system !== 'start.gg' && system !== 'parry.gg') {
+      throw new TypeError('Each bundle must identify provenance.source as start.gg or parry.gg');
     }
     for (const field of ['entrants', 'sets', 'standings', 'seeds', 'phaseGroups']) {
       if (!Array.isArray(bundle[field])) {
@@ -38,14 +39,14 @@ export function normalizeEvents(bundles) {
     }
     const provenance = canonical({
       ...bundle.provenance,
-      source: 'start.gg', eventId: sourceId(bundle.event.id),
+      source: system, eventId: sourceId(bundle.event.id),
       fetchedAt: bundle.provenance.fetchedAt ?? null,
       requests: bundle.provenance.requests ?? [],
       major: bundle.major ?? null,
     });
-    const provenanceId = `startgg:observation:${digest(provenance)}`;
+    const provenanceId = id('observation', digest(provenance), system);
     provenanceById.set(provenanceId, { id: provenanceId, ...provenance });
-    const observation = { bundle, eventId: id('event', bundle.event.id), provenanceId };
+    const observation = { bundle, eventId: id('event', bundle.event.id, system), provenanceId, system };
     observations.push(observation);
     append(eventObservations, observation.eventId, observation);
   }
@@ -97,7 +98,7 @@ export function normalizeEvents(bundles) {
   for (const observation of observations) {
     for (const entrant of rows(observation.bundle.entrants)) {
       if (!sourceId(entrant?.id)) { quality.missingEntrantIds++; continue; }
-      append(entrantObservations, id('entrant', entrant.id), { ...observation, raw: entrant });
+      append(entrantObservations, id('entrant', entrant.id, observation.system), { ...observation, raw: entrant });
     }
   }
   const playersById = new Map();
@@ -107,7 +108,7 @@ export function normalizeEvents(bundles) {
   for (const [entrantId, group] of sortedEntries(entrantObservations)) {
     const ordered = orderObservations(group, (x) => x.raw);
     const first = ordered[0];
-    const identities = group.map((x) => entrantIdentities(x.raw, x.eventId));
+    const identities = group.map((x) => entrantIdentities(x.raw, x));
     const conflict = unique(identities.map((x) => stable(x.map((p) => p.id).sort()))).length > 1 || unique(group.map((x) => x.eventId)).length > 1;
     for (let index = 0; index < group.length; index++) {
       const observation = group[index];
@@ -117,7 +118,7 @@ export function normalizeEvents(bundles) {
           player = {
             id: identity.id, anonymous: identity.anonymous,
             sourcePlayerId: identity.sourcePlayerId,
-            source: { system: 'start.gg', id: identity.sourcePlayerId, provenanceIds: [] },
+            source: { system: identity.system, id: identity.sourcePlayerId, provenanceIds: [] },
             eventIds: [], entrantIds: [],
           };
           playersById.set(identity.id, player);
@@ -130,9 +131,9 @@ export function normalizeEvents(bundles) {
           let alias = aliasesByKey.get(aliasKey);
           if (!alias) {
             alias = {
-              id: `startgg:alias:${digest(aliasKey)}`, playerId: identity.id,
+              id: id('alias', digest(aliasKey), identity.system), playerId: identity.id,
               tag: identity.tag, comparisonTag: normalizeComparisonTag(identity.tag),
-              source: { system: 'start.gg', participantIds: [], provenanceIds: [] },
+              source: { system: identity.system, participantIds: [], provenanceIds: [] },
               eventIds: [], entrantIds: [],
             };
             aliasesByKey.set(aliasKey, alias);
@@ -144,7 +145,7 @@ export function normalizeEvents(bundles) {
         }
       }
     }
-    const resolved = entrantIdentities(first.raw, first.eventId);
+    const resolved = entrantIdentities(first.raw, first);
     const row = {
       id: entrantId, eventId: first.eventId, name: first.raw.name ?? null,
       source: source(first.raw.id, group),
@@ -207,7 +208,7 @@ export function normalizeEvents(bundles) {
       const entrantId = sourceId(raw.entrant?.id ?? raw.entrantId);
       const phase = raw.phase ?? raw.phaseGroup?.phase ?? null;
       const phaseId = sourceId(phase?.id);
-      const key = sourceId(raw.id) ? id('seed', raw.id) : `startgg:seed:${digest([observation.eventId, phaseId, sourceId(raw.phaseGroup?.id), entrantId])}`;
+      const key = id('seed', sourceId(raw.id) ?? digest([observation.eventId, phaseId, sourceId(raw.phaseGroup?.id), entrantId]), observation.system);
       append(seedObservations, key, { ...observation, raw });
     }
     for (const raw of rows(observation.bundle.standings)) {
@@ -217,7 +218,7 @@ export function normalizeEvents(bundles) {
     }
     for (const raw of rows(observation.bundle.sets)) {
       sourceSetRows++;
-      const key = sourceId(raw.id) ? id('set', raw.id) : `startgg:set:missing:${digest([observation.eventId, raw])}`;
+      const key = id('set', sourceId(raw.id) ?? `missing:${digest([observation.eventId, raw])}`, observation.system);
       append(setObservations, key, { ...observation, raw });
     }
   }
@@ -228,7 +229,7 @@ export function normalizeEvents(bundles) {
     const entrantId = sourceId(raw.entrant?.id ?? raw.entrantId);
     const seedNum = integer(raw.seedNum, 1);
     const reasons = [];
-    const entrant = entrantId ? entrantsById.get(id('entrant', entrantId)) : null;
+    const entrant = entrantId ? entrantsById.get(id('entrant', entrantId, first.system)) : null;
     if (!entrant || entrant.eventId !== first.eventId) reasons.push('missing_entrant');
     if (entrant?.identityConflict) reasons.push('entrant_identity_conflict');
     if (seedNum == null) reasons.push('invalid_seed');
@@ -240,7 +241,7 @@ export function normalizeEvents(bundles) {
     const observedBeforeEvent = startAt != null && fetchedTimes.some((time) => time < startAt);
     if (reasons.length) quality.invalidSeeds.push({ seedId, reasons });
     return {
-      id: seedId, eventId: first.eventId, entrantId: entrantId ? id('entrant', entrantId) : null,
+      id: seedId, eventId: first.eventId, entrantId: entrantId ? id('entrant', entrantId, first.system) : null,
       source: source(raw.id, group), seedNum,
       phase: canonical(phase), phaseGroupId: sourceId(raw.phaseGroup?.id),
       groupSeedNum: raw.groupSeedNum ?? null, isBye: raw.isBye ?? null,
@@ -257,7 +258,7 @@ export function normalizeEvents(bundles) {
     const entrantId = sourceId(first.raw.entrant?.id ?? first.raw.entrantId);
     const placement = integer(first.raw.placement, 1);
     const reasons = [];
-    const entrant = entrantId ? entrantsById.get(id('entrant', entrantId)) : null;
+    const entrant = entrantId ? entrantsById.get(id('entrant', entrantId, first.system)) : null;
     if (!entrant || entrant.eventId !== first.eventId) reasons.push('missing_entrant');
     if (entrant?.identityConflict) reasons.push('entrant_identity_conflict');
     if (placement == null) reasons.push('invalid_placement');
@@ -265,7 +266,7 @@ export function normalizeEvents(bundles) {
     if (reasons.length) quality.invalidStandings.push({ standingId, reasons });
     return {
       id: standingId, eventId: first.eventId,
-      entrantId: entrantId ? id('entrant', entrantId) : null,
+      entrantId: entrantId ? id('entrant', entrantId, first.system) : null,
       source: source(first.raw.id, group), placement,
       role: 'outcome', usableAsPreEventFeature: false,
       exclusionReasons: reasons,
@@ -284,7 +285,7 @@ export function normalizeEvents(bundles) {
     if (!sourceId(raw.id)) reasons.push('missing_set_id');
     const slots = rows(raw.slots);
     const entrantIds = slots.map((slot) => sourceId(slot.entrant?.id));
-    const resolvedEntrants = entrantIds.map((entrantId) => entrantId ? entrantsById.get(id('entrant', entrantId)) : null);
+    const resolvedEntrants = entrantIds.map((entrantId) => entrantId ? entrantsById.get(id('entrant', entrantId, first.system)) : null);
     const scores = slots.map((slot) => score(slot.standing?.stats?.score?.value));
     const winnerSourceId = sourceId(raw.winnerId);
     if (slots.length !== 2 || entrantIds.some((entrantId) => !entrantId)) reasons.push('bye');
@@ -303,9 +304,9 @@ export function normalizeEvents(bundles) {
     for (const reason of exclusionReasons) quality.exclusionReasons[reason] = (quality.exclusionReasons[reason] ?? 0) + 1;
     return {
       id: setId, eventId: first.eventId, source: source(raw.id, group),
-      entrantIds: entrantIds.map((entrantId) => entrantId ? id('entrant', entrantId) : null),
+      entrantIds: entrantIds.map((entrantId) => entrantId ? id('entrant', entrantId, first.system) : null),
       playerIds: resolvedEntrants.map((entrant) => entrant?.playerId ?? null),
-      scores, winnerEntrantId: winnerSourceId ? id('entrant', winnerSourceId) : null,
+      scores, winnerEntrantId: winnerSourceId ? id('entrant', winnerSourceId, first.system) : null,
       winnerPlayerId: winnerIndex >= 0 ? resolvedEntrants[winnerIndex]?.playerId ?? null : null,
       state: raw.state ?? null,
       timestamps: { createdAt: timestamp(raw.createdAt), startAt: timestamp(raw.startAt), startedAt: timestamp(raw.startedAt), completedAt: timestamp(raw.completedAt), updatedAt: timestamp(raw.updatedAt) },
@@ -379,14 +380,17 @@ function eventChronology(event) {
   };
 }
 
-function entrantIdentities(entrant, eventId) {
+function entrantIdentities(entrant, observation) {
   const participants = rows(entrant.participants);
   const identities = (participants.length ? participants : [{}]).map((participant, index) => {
-    const playerId = sourceId(participant.player?.id);
+    const linkedId = observation.system === 'parry.gg' ? sourceId(participant.startggPlayerId) : null;
+    const system = linkedId ? 'start.gg' : observation.system;
+    const playerId = linkedId ?? sourceId(participant.player?.id);
     const participantId = sourceId(participant.id);
     const suffix = participants.length > 1 ? `:${participantId ?? `slot-${index}`}` : '';
     return {
-      id: playerId ? id('player', playerId) : `${eventId}:anonymous-entrant:${sourceId(entrant.id)}${suffix}`,
+      id: playerId ? id('player', playerId, system) : `${observation.eventId}:anonymous-entrant:${sourceId(entrant.id)}${suffix}`,
+      system,
       anonymous: !playerId, sourcePlayerId: playerId, participantId,
       tag: typeof participant.gamerTag === 'string' && participant.gamerTag.trim() ? participant.gamerTag.trim() : null,
     };
@@ -399,9 +403,9 @@ function normalizeObservations(map, fn) {
 }
 function variants(group, fn) { return unique(group.map((x) => stable(fn(x)))).length; }
 function orderObservations(group, fn) { return [...group].sort((a, b) => compare(stable(fn(a)), stable(fn(b))) || compare(a.eventId, b.eventId) || compare(a.provenanceId, b.provenanceId)); }
-function source(rawId, observations) { return { system: 'start.gg', id: sourceId(rawId), eventIds: unique(observations.map((x) => x.eventId)), provenanceIds: unique(observations.map((x) => x.provenanceId)) }; }
+function source(rawId, observations) { return { system: observations[0].system, id: sourceId(rawId), eventIds: unique(observations.map((x) => x.eventId)), provenanceIds: unique(observations.map((x) => x.provenanceId)) }; }
 function sourceId(value) { return typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? String(value) : typeof value === 'string' && value.trim() && value !== '0' ? value.trim() : null; }
-function id(kind, value) { return `startgg:${kind}:${sourceId(value)}`; }
+function id(kind, value, system) { return `${system === 'parry.gg' ? 'parrygg' : 'startgg'}:${kind}:${sourceId(value)}`; }
 function integer(value, min) { return typeof value === 'number' && Number.isSafeInteger(value) && value >= min ? value : null; }
 function score(value) { return typeof value === 'number' && Number.isSafeInteger(value) ? value : null; }
 function timestamp(value) { return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : null; }

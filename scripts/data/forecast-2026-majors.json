@@ -1,0 +1,23 @@
+{
+  "baseDatasetSha256": "fbc3729fa9b44448bb3c428a83973c4e3887cfd5233dde49919a07d7fe8fa441",
+  "parryEvent": {
+    "name": "Tipped Off 17: Haunted",
+    "url": "https://parry.gg/tipped-off-17-haunted-019fc365/melee-singles",
+    "eventId": "019fc366-3f81-7a17-bf2f-e40170569701",
+    "tournamentId": "019fc365-3e04-7d63-abce-83f78354047b",
+    "winner": "Zain",
+    "runnerUp": "Joshman"
+  },
+  "events": [
+    { "name": "GENESIS X3", "date": "2026-02-15", "tier": "supermajor", "winner": "Cody Schwab", "runnerUp": "Jmook", "eventId": "1424389", "tournamentId": "756975", "eventSlug": "tournament/genesis-x3/event/melee-singles" },
+    { "name": "Out of the Blue 5", "date": "2026-03-28", "tier": "major", "winner": "Wizzrobe", "runnerUp": "SluG", "eventId": "1438808", "tournamentId": "818839", "eventSlug": "tournament/out-of-the-blue-5/event/melee-singles" },
+    { "name": "Full House: Siege", "date": "2026-04-26", "tier": "major", "winner": "Cody Schwab", "runnerUp": "Hungrybox", "eventId": "1564106", "tournamentId": "882710", "eventSlug": "tournament/full-house-siege-presented-by-lucky-7s-melee/event/main-bracket" },
+    { "name": "Pat's House 5", "date": "2026-05-03", "tier": "major", "winner": "Zain", "runnerUp": "RapMonster", "eventId": "1221721", "tournamentId": "712363", "eventSlug": "tournament/pat-s-house-5/event/melee-singles" },
+    { "name": "Battle of BC 8", "date": "2026-06-07", "tier": "major", "winner": "Zain", "runnerUp": "Hungrybox", "eventId": "1559992", "tournamentId": "813487", "eventSlug": "tournament/battle-of-bc-8-7/event/melee-singles-main-bracket-2" },
+    { "name": "Get On My Level 2026", "date": "2026-08-02", "tier": "major", "winner": "lloD", "runnerUp": "RapMonster", "eventId": "1493420", "tournamentId": "846324", "eventSlug": "tournament/get-on-my-level-2026-canadian-fighting-game-championships/event/super-smash-bros-melee-singles" },
+    { "name": "Supernova 2026", "date": "2026-08-09", "tier": "supermajor", "winner": "Cody Schwab", "runnerUp": "Zain", "eventId": "1614800", "tournamentId": "906802", "eventSlug": "tournament/supernova-2026/event/melee-1v1-singles" },
+    { "name": "CEO 2026", "date": "2026-08-16", "tier": "major", "winner": "Hungrybox", "runnerUp": "Cody Schwab", "eventId": "1517780", "tournamentId": "858962", "eventSlug": "tournament/ceo-2026/event/super-smash-bros-melee" },
+    { "name": "Riptide 2026", "date": "2026-09-13", "tier": "major", "winner": "Hungrybox", "runnerUp": "Krudo", "eventId": "1503439", "tournamentId": "851461", "eventSlug": "tournament/riptide-2026-4/event/melee-singles" },
+    { "name": "Port Priority DX", "date": "2026-11-15", "tier": "major", "winner": "Cody Schwab", "runnerUp": "Zain", "eventId": "1587277", "tournamentId": "890296", "eventSlug": "tournament/port-priority-dx/event/melee-singles" }
+  ]
+}

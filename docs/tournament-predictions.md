@@ -295,11 +295,26 @@ the first Top 32 winners round rather than treating those sets as byes.
 It assumes the top 16 survive pools on winners side, and that the opening
 winners-side losers then win their next sets against players outside the model.
 
-To regenerate: restore and verify the public workspace from the
+The December 12 forecast uses 95 historical events and 86,027 eligible sets.
+The training refresh adds 11 completed 2026 majors and 8,757 sets to the
+historical base. Port Priority DX contributes 872 sets across its 37
+competitive bracket groups. The Salmon Ladder is an exhibition.
+Tipped Off 17 contributes 443 eligible sets from 22 Parry.gg brackets. Public
+account links connect 151 of its 260 entrants to verified Start.gg player IDs.
+The other entrants use Parry identities or event-scoped IDs for guest entries.
+The independent 2018–2025 research cohort keeps its original cutoff.
+
+Restore and verify the workspace from the
 [Platfight forecast backup](https://github.com/1973-pinball/SSBM_STATS/releases/tag/forecast-platfight-2026-10-17),
-then run `npm run predictions:blitz -- --root <restored-dir>/.forecast`.
-The released workspace's provenance differs from December 9's authenticated
-dataset. It has the same 84 training events and 77,270 eligible sets and
-reproduces all six December 9 model outputs, including held-out scores, when
-run with the old manifest. The new catalog entry records the actual dataset
-and evaluation hashes used to generate it.
+then build the training dataset, run the chronological evaluation, and regenerate
+the catalog. Use a dedicated output directory outside the checkout.
+
+```sh
+node scripts/extend-blitz-forecast-history.mjs <restored-dir>/.forecast <training-dir>
+npm run forecast -- evaluate --root <training-dir>
+npm run predictions:blitz -- --root <training-dir>
+```
+
+Keep `<training-dir>/public-source-cache` to reproduce the exact dataset hash.
+A fresh download carries new source receipts. Review the new dataset and set
+counts before updating the hash pinned in the December 12 manifest.
