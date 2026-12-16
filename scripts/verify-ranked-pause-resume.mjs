@@ -33,7 +33,7 @@ for (const [directory, count] of [["FOX", 2], ["FALCO", 6]]) {
   for (let i = 0; i < count; i++) {
     const bytes = Buffer.from(`Synthetic replay-byte cache fixture ${directory} ${i}`), hash = sha256(bytes); hashes.push(hash);
     const result = { sha256: hash, bytes: bytes.length, rawCommandSha256: sha256(`raw ${directory} ${i}`), tiers: ["diamond", "master"], playerIndexes: [0, 1],
-      frameCount: 3724, lastFrame: 3600, endMethod: 2, reasons: [], record: { statsVersion: 10, durationFrames: 3600, stageId: 31, isTeams: false, winnerIndex: i % 2, players: [side(20), side(2)] } };
+      frameCount: 3724, lastFrame: 3600, endMethod: 2, reasons: [], record: { statsVersion: 11, durationFrames: 3600, stageId: 31, isTeams: false, winnerIndex: i % 2, players: [side(20), side(2)] } };
     await writeJson(path.join(parsedDirectory, `${hash}.json`), { parserFingerprint, result });
     members.push(tarMember(`master-diamond-fixture-${i}.slp`, bytes));
   }

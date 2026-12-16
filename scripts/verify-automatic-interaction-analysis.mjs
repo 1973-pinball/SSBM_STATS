@@ -6,6 +6,7 @@ const server = await createServer({ configFile: false, envDir: false,
 try {
   const { automaticInteractionTargets, interactionAnalysisAttemptKey, matchInteractionAnalysisFiles } =
     await server.ssrLoadModule("/src/lib/automaticInteractionAnalysis.ts");
+  const { CURRENT_STATS_VERSION } = await server.ssrLoadModule("/src/lib/types.ts");
   const record = (n, statsVersion = 6, id = `replays/${n}.slp|100|200`) => ({
     id, path: id.split("|")[0], statsVersion,
     playedAt: new Date(Date.UTC(2026, 0, 1, 0, 0, n)).toISOString(),
@@ -13,7 +14,7 @@ try {
     players: [0, 1].map(port => ({ port, connectCode: `PLAYER#${port}`, characterId: 2 })),
   });
   const file = rec => ({ id: rec.id, path: rec.path, format: "slp", file: {} });
-  const records = Array.from({ length: 200 }, (_, i) => record(i, i >= 195 ? 10 : 6 + i % 4));
+  const records = Array.from({ length: 200 }, (_, i) => record(i, i >= 195 ? CURRENT_STATS_VERSION : 6 + i % 4));
   const attempted = new Set();
   const targets = automaticInteractionTargets(records, attempted);
   assert.equal(targets.length, 145, "5 current games in the latest 150 leave exactly 145 upgrades");
@@ -22,16 +23,16 @@ try {
 
   targets.forEach(rec => attempted.add(interactionAnalysisAttemptKey(rec)));
   assert.deepEqual(automaticInteractionTargets(records, attempted), [], "attempted games must not pull in 50 older games");
-  const upgraded = records.map(rec => ({ ...rec, statsVersion: 10 }));
+  const upgraded = records.map(rec => ({ ...rec, statsVersion: CURRENT_STATS_VERSION }));
   assert.deepEqual(automaticInteractionTargets(upgraded, new Set()), [], "upgrades do not expand the rolling scope");
   assert.deepEqual(automaticInteractionTargets(records, new Set(), 0), []);
   assert.deepEqual(automaticInteractionTargets([], new Set()), []);
   const previousRevision = record(201, 8);
   assert.deepEqual(automaticInteractionTargets([previousRevision], new Set()), [previousRevision],
     "saved v8 interaction stats receive the automatic v9 upgrade");
-  const previousParser = record(202, 9);
+  const previousParser = record(202, 10);
   assert.deepEqual(automaticInteractionTargets([previousParser], new Set()), [previousParser],
-    "detector-compatible v9 receives the bounded v10 parser correction");
+    "detector-compatible v10 receives the bounded v11 parser correction");
 
   const original = record(500);
   const local = { ...original, id: "local/moved.slp|100|999", path: "local/moved.slp" };
@@ -62,9 +63,9 @@ try {
     "conflicting content identities are not enough to identify a moved replay");
   assert.deepEqual(matchInteractionAnalysisFiles([original], [file(local)], [{ ...local, parseError: "unreadable" }]).files, []);
 
-  const unsupported = record(600, 10);
+  const unsupported = record(600, CURRENT_STATS_VERSION);
   assert.deepEqual(automaticInteractionTargets([unsupported], new Set()), [],
-    "current v10 without supported interaction fields must not retry endlessly");
+    "the current parser version without supported interaction fields must not retry endlessly");
   assert.deepEqual(automaticInteractionTargets([
     { ...original, statsLevel: "header" }, { ...original, parseError: "bad" },
     { ...original, isTeams: true }, { ...original, players: [] },

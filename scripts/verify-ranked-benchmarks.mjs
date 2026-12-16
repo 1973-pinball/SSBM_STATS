@@ -8,8 +8,9 @@ import { createServer } from "vite";
 const server = await createServer({ configFile: false, server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: "custom", optimizeDeps: { noDiscovery: true, include: [] } });
 const originalFetch = globalThis.fetch;
 try {
-  const { ACTION_LABELS, CURRENT_STATS_VERSION, INTERACTION_STATS_VERSION } = await server.ssrLoadModule("/src/lib/types.ts");
+  const { ACTION_LABELS, INTERACTION_STATS_VERSION } = await server.ssrLoadModule("/src/lib/types.ts");
   const adapter = await server.ssrLoadModule("/src/lib/rankedBenchmarks.ts");
+  const { RANKED_STATS_VERSION } = adapter;
   const { archiveMoveBenchmark } = await server.ssrLoadModule("/src/lib/executionMoveBenchmarks.ts");
   const measured = { playerGames: 10, durationFrames: 36000 };
   const normal = { attempts: 0, landed: 0, damage: 0, kills: 0, killPctSum: 0, openings: 0, openingDmg: 0, lCancelSuccess: 0, lCancelFail: 0 };
@@ -32,11 +33,11 @@ try {
   const overall = JSON.parse(JSON.stringify(row));
   const exact = { ...structuredClone(overall), opponentCharacterId: 2, stageId: 31, playerGames: 10 };
   exact.metrics.moves[13].attempts = 30;
-  const shard = { schemaVersion: 1, datasetId: "fixture-v1", statsVersion: CURRENT_STATS_VERSION, interactionStatsVersion: INTERACTION_STATS_VERSION, tier: "diamond", characterId: 20, rows: [overall, exact] };
+  const shard = { schemaVersion: 1, datasetId: "fixture-v1", statsVersion: RANKED_STATS_VERSION, interactionStatsVersion: INTERACTION_STATS_VERSION, tier: "diamond", characterId: 20, rows: [overall, exact] };
   const bytes = gzipSync(JSON.stringify(shard));
   const sha256 = createHash("sha256").update(bytes).digest("hex");
   const index = { tier: "diamond", characterId: 20, path: "/ranked/fixture-v1/diamond-20.json.gz", encoding: "gzip", bytes: bytes.length, sha256, rows: 2 };
-  const manifest = { schemaVersion: 1, datasetId: "fixture-v1", statsVersion: CURRENT_STATS_VERSION, interactionStatsVersion: INTERACTION_STATS_VERSION, generatedAt: "2026-11-03T00:00:00.000Z", rankTiming: "unknown", rankSeason: null, rankDate: null, uniquePlayers: null, qualityGates: ["Verified fixture"],
+  const manifest = { schemaVersion: 1, datasetId: "fixture-v1", statsVersion: RANKED_STATS_VERSION, interactionStatsVersion: INTERACTION_STATS_VERSION, generatedAt: "2026-11-03T00:00:00.000Z", rankTiming: "unknown", rankSeason: null, rankDate: null, uniquePlayers: null, qualityGates: ["Verified fixture"],
     source: { repository: "fixture", revision: "pinned", url: "https://example.com/fixture", selectionMethod: "Deliberately distinct fixture cells", archives: [], sourceManifestSha256: "a".repeat(64) }, tiers: { diamond: { playerGames: 10, distinctGames: 7, decidedPlayerGames: 8, wins: 5 } }, shards: [index] };
   assert.ok(adapter.parseRankedManifest(manifest));
   assert.ok(adapter.parseRankedShard(shard, manifest, "diamond", 20));
@@ -56,7 +57,7 @@ try {
   assert.equal(view.metrics.playerBalanced, null);
   assert.equal(adapter.rankedMetricRow({ ...overall, coverage: { ...overall.coverage, actionPlayerGames: 0 } }, "action"), null);
   assert.equal(adapter.parseRankedManifest({ ...manifest, rankTiming: "current" }), null);
-  assert.equal(adapter.parseRankedManifest({ ...manifest, statsVersion: CURRENT_STATS_VERSION - 1 }), null);
+  assert.equal(adapter.parseRankedManifest({ ...manifest, statsVersion: RANKED_STATS_VERSION - 1 }), null);
   for (const path of ["https://evil.example/diamond.json.gz", "/ranked/fixture-v1/../other.json.gz", "/ranked/different/diamond.json.gz"]) assert.equal(adapter.parseRankedManifest({ ...manifest, shards: [{ ...index, path }] }), null);
   assert.equal(adapter.parseRankedShard({ ...shard, rows: [overall, overall] }, manifest, "diamond", 20), null, "duplicate exact rows cannot be summed");
   assert.equal(adapter.parseRankedShard({ ...shard, rows: [{ ...overall, coverage: { ...overall.coverage, actionPlayerGames: 0 } }] }, manifest, "diamond", 20), null, "v1 rejects partial base-family coverage instead of treating placeholders as zero");

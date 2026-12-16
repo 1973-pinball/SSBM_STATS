@@ -45,8 +45,8 @@ function run(external, internal, sequence=[], {close=true,first=-123}={}) {
   const players=[{playerIndex:0,characterId:external},{playerIndex:1,characterId:Character.MARTH}];
   const acc=createSpecialMovesAccumulator(players), legacy=createDownBAccumulator(players);
   let frame=first;
-  const feed=(a,b=post(18))=>{
-    const entry={frame:frame++,players:{0:{post:a},1:{post:b}}};
+  const feed=(a,b=post(18),pre={physicalButtons:0})=>{
+    const entry={frame:frame++,players:{0:{pre,post:a},1:{pre:{physicalButtons:0},post:b}}};
     addSpecialMovesFrame(acc,entry); addDownBFrame(legacy,entry);
   };
   feed(post(internal));
@@ -135,6 +135,34 @@ for(const [external,internal,rate] of [[Character.LINK,6,1],[Character.YOUNG_LIN
   assert.deepEqual(run(external,internal,bow).result[18],{attempts:1},"same-frame bow ground-to-air collision advances the initial animation twice");
   assert.equal(run(external,internal,[[post(internal,347,rate*2,{isAirborne:true})]]).result[18],null,"counter alone never proves a ground-to-air initiation");
   assert.equal(run(external,internal,[[post(internal,50,49,{isAirborne:false})],[post(internal,347,rate*3,{isAirborne:true})]]).result[18],null,"a later bow phase remains unavailable");
+  const b=0x200;
+  const landingStart=[
+    [post(internal,50,49,{isAirborne:true}),post(18),{physicalButtons:0}],
+    [post(internal,344,rate+1,{isAirborne:false}),post(18),{physicalButtons:b}],
+    [post(internal,344,rate+2,{isAirborne:false}),post(18),{physicalButtons:b}],
+  ];
+  assert.deepEqual(run(external,internal,landingStart).result[18],{attempts:1},"fresh landing-frame bow startup counts once");
+  const heldLanding=[
+    [post(internal,50,49,{isAirborne:true}),post(18),{physicalButtons:b}],
+    [post(internal,344,rate+1,{isAirborne:false}),post(18),{physicalButtons:b}],
+  ];
+  assert.equal(run(external,internal,heldLanding).result[18],null,"held B cannot manufacture a landing-frame startup");
+  const noInputLanding=[
+    [post(internal,50,49,{isAirborne:true}),post(18),{physicalButtons:0}],
+    [post(internal,344,rate+1,{isAirborne:false}),post(18),{physicalButtons:0}],
+  ];
+  assert.equal(run(external,internal,noInputLanding).result[18],null,"landing counter without a fresh B press remains unavailable");
+  const lateLanding=[
+    [post(internal,50,49,{isAirborne:true}),post(18),{physicalButtons:0}],
+    [post(internal,344,rate+2,{isAirborne:false}),post(18),{physicalButtons:b}],
+  ];
+  assert.equal(run(external,internal,lateLanding).result[18],null,"a later grounded bow frame is not a landing-frame startup");
+  const continuation=[
+    [post(internal,347,rate,{isAirborne:true}),post(18),{physicalButtons:b}],
+    [post(internal,344,rate+1,{isAirborne:false}),post(18),{physicalButtons:b}],
+    [post(internal,344,rate+2,{isAirborne:false}),post(18),{physicalButtons:b}],
+  ];
+  assert.deepEqual(run(external,internal,continuation).result[18],{attempts:1},"ordinary airborne-bow landing remains one activation");
 }
 assert.deepEqual(run(Character.MARTH,18,seq(18,[341,[342,30],342,343,344])).result[18],full(1));
 assert.deepEqual(run(Character.JIGGLYPUFF,15,seq(15,[346,347,[348,30],348,349,350,351,352,353,354,355,356,357,358,359,360,361,362])).result[18],full(1));
@@ -220,7 +248,7 @@ for(const moveId of SPECIAL_MOVE_IDS) assert.equal(wrong[moveId],null);
 const bounded=run(Character.FOX,1,[],{close:false});
 for(let i=0;i<10000;i++) bounded.feed(post(1));
 assert.equal(bounded.acc.players.length,2);
-assert.equal(Object.keys(bounded.acc.players[0].previous).length,7);
+assert.equal(Object.keys(bounded.acc.players[0].previous).length,8);
 assert.equal(Object.keys(bounded.acc.players[0].moves).length,3);
 assert.deepEqual(finishSpecialMovesAccumulator(bounded.acc),finishSpecialMovesAccumulator(bounded.acc));
 console.log("Special checks passed: all 26 characters × 4 directions, coverage, phases, charge/fire loops, captures, transformations, damage attribution, and bounded memory.");

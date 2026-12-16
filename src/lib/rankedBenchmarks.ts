@@ -3,10 +3,12 @@ import type { ArchiveMetrics, ArchiveMoveMetrics } from "./publicArchive";
 import type { BenchmarkMetricRow } from "./benchmarkCohorts";
 import type { InteractionSummary } from "./interactionSummary";
 import { isInteractionSummary } from "./interactionBenchmarks";
-import { ACTION_LABELS, CURRENT_STATS_VERSION, INTERACTION_STATS_VERSION } from "./types";
+import { ACTION_LABELS, INTERACTION_STATS_VERSION } from "./types";
 import { moveGroup } from "./melee";
 
 export const RANKED_TIERS = ["diamond", "master"] as const;
+/** Published shards are immutable; advance only with a newly verified revision. */
+export const RANKED_STATS_VERSION = 10;
 export type RankedTier = typeof RANKED_TIERS[number];
 export interface RankedScope { characterId: number | null; opponentCharacterId: number | null; stageId: number | null }
 export interface RankedMeasurementCoverage { playerGames: number; durationFrames: number }
@@ -47,7 +49,7 @@ const finite = (value: unknown): value is number => typeof value === "number" &&
 const characterDimension = (value: unknown): value is number | null => value === null || (count(value) && value < 26);
 const stageDimension = (value: unknown): value is number | null => value === null || (typeof value === "number" && [2, 3, 8, 28, 31, 32].includes(value));
 const hash = (value: unknown): value is string => typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
-const versions = (value: Record<string, unknown>) => value.schemaVersion === 1 && value.statsVersion === CURRENT_STATS_VERSION && value.interactionStatsVersion === INTERACTION_STATS_VERSION;
+const versions = (value: Record<string, unknown>) => value.schemaVersion === 1 && value.statsVersion === RANKED_STATS_VERSION && value.interactionStatsVersion === INTERACTION_STATS_VERSION;
 const validCounts = (value: Record<string, unknown>) => ["playerGames", "distinctGames", "decidedPlayerGames", "wins"].every(key => count(value[key]))
   && Number(value.distinctGames) <= Number(value.playerGames) && Number(value.wins) <= Number(value.decidedPlayerGames) && Number(value.decidedPlayerGames) <= Number(value.playerGames);
 
@@ -173,7 +175,7 @@ export function rankedMetricRow(row: RankedBenchmarkRow | null, family: "stats" 
   return {
     character_id: row.characterId, opponent_character_id: row.opponentCharacterId, stage_id: row.stageId,
     game_count: row.coverage[family + "PlayerGames" as "statsPlayerGames"], win_rate_game_count: row.decidedPlayerGames, wins: row.wins,
-    identified_player_count: null, stats_version: CURRENT_STATS_VERSION, unavailableMoveAttempts,
+    identified_player_count: null, stats_version: RANKED_STATS_VERSION, unavailableMoveAttempts,
     metrics: { ...row.metrics, durationFrames: row.coverage[family + "DurationFrames" as "statsDurationFrames"], moves },
   };
 }

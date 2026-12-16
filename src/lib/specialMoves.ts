@@ -45,8 +45,11 @@ const NEW_MOVE_IDS = [18, 19, 20] as const;
  * landing can make SpecialSStart (356) its first observable post-frame state.
  * Young Link's bow startup advances at 1.33x, so its first post-frame counter
  * may already be 1.33 (ftlinkspecialn.c applies specialn_anim_rate on entry).
- * Bow ground-to-air collision can advance animation twice on the first frame;
- * that larger initial counter requires an observed ground-to-air transition.
+ * Bow ground-to-air collision can advance animation twice on the first frame.
+ * Its air-to-ground collision can likewise expose ground startup at counter 2
+ * (Link) or 2.33 (Young Link). Those larger initial counters require the exact
+ * observed transition, and landing startup additionally requires a fresh B
+ * press so an ordinary airborne-bow continuation cannot become a new use.
  * Fox/Falco's damaging afterimage inherits the fighter's instance ID and is
  * destroyed when its owner leaves the Side-B family (itfoxillusion.c and
  * ftFx_SpecialS_CheckGhostRemove). Its outcomes therefore remain attributable.
@@ -145,6 +148,7 @@ export function getSpecialMoveCapability(externalCharacterId: number, moveId: nu
 
 type Post = NonNullable<FrameEntryType["players"][number]>["post"];
 type Previous = Pick<Post, "internalCharacterId" | "actionStateId" | "actionStateCounter" | "percent" | "stocksRemaining" | "instanceId" | "isAirborne">;
+type PreviousWithInput = Previous & { inputButtons: number | undefined };
 interface MoveTrack {
   attemptsKnown: boolean; outcomesKnown: boolean;
   counts: Required<SpecialMoveCounts>;
@@ -152,7 +156,7 @@ interface MoveTrack {
 }
 interface PlayerTrack {
   playerIndex: number; expectedInternal: number | undefined; seen: boolean;
-  previous: Previous | null; moves: Record<NewMoveId, MoveTrack>;
+  previous: PreviousWithInput | null; moves: Record<NewMoveId, MoveTrack>;
 }
 export interface SpecialMovesAccumulator {
   players: PlayerTrack[]; previousFrame: number | null;
@@ -171,6 +175,11 @@ export function createSpecialMovesAccumulator(players: readonly { playerIndex: n
   })) };
 }
 const finite = (value: number | undefined): value is number => typeof value === "number" && Number.isFinite(value);
+const inputButtons = (player: NonNullable<FrameEntryType["players"][number]> | undefined): number | undefined => {
+  const value = player?.pre?.physicalButtons ?? player?.pre?.buttons;
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : undefined;
+};
+const B_BUTTON = 0x200;
 const transformKind = (kind: number | undefined) => kind === 7 || kind === 19;
 const climberKind = (kind: number | undefined) => kind === 10 || kind === 11;
 const validCharacter = (expected: number | undefined, actual: number | undefined) => expected === actual ||
@@ -202,7 +211,8 @@ export function addSpecialMovesFrame(acc: SpecialMovesAccumulator, frame: FrameE
   for (let i = 0; i < acc.players.length; i++) {
     const player = acc.players[i]!;
     const otherPlayer = acc.players[1 - i]!;
-    const post = frame.players[player.playerIndex]?.post;
+    const framePlayer = frame.players[player.playerIndex];
+    const post = framePlayer?.post;
     const opponent = frame.players[otherPlayer.playerIndex]?.post;
     if (!post || !finite(post.internalCharacterId) || !finite(post.actionStateId) || post.isFollower === true || !validCharacter(player.expectedInternal, post.internalCharacterId)) {
       for (const moveId of NEW_MOVE_IDS) invalidate(player.moves[moveId]);
@@ -228,6 +238,17 @@ export function addSpecialMovesFrame(acc: SpecialMovesAccumulator, frame: FrameE
       if (moveId === 18 && (post.internalCharacterId === 6 || post.internalCharacterId === 20) &&
           post.actionStateId === 347 && post.isAirborne === true && previous?.isAirborne === false &&
           previous.actionStateId !== undefined && !definition.states.includes(previous.actionStateId)) initialCounterMax *= 2;
+      // Link's Neutral-B air collision handler preserves the airborne animation
+      // frame, then advances the new grounded state. The reviewed landing-frame starts
+      // therefore first appear one frame above the native startup rate. Require
+      // both sides of the air-to-ground transition and a newly pressed B button;
+      // counter/state alone also describes ordinary landings during an active bow.
+      const currentButtons = inputButtons(framePlayer);
+      if (moveId === 18 && (post.internalCharacterId === 6 || post.internalCharacterId === 20) &&
+          post.actionStateId === 344 && post.isAirborne === false && previous?.isAirborne === true &&
+          previous.actionStateId !== undefined && !definition.states.includes(previous.actionStateId) &&
+          finite(currentButtons) && finite(previous.inputButtons) &&
+          (currentButtons & B_BUTTON) !== 0 && (previous.inputButtons & B_BUTTON) === 0) initialCounterMax += 1;
       const restarted = !!track.active && isStart && finite(post.actionStateCounter) && post.actionStateCounter <= initialCounterMax &&
         finite(previous?.actionStateCounter) && post.actionStateCounter < previous.actionStateCounter &&
         previous.internalCharacterId === post.internalCharacterId &&
@@ -245,9 +266,11 @@ export function addSpecialMovesFrame(acc: SpecialMovesAccumulator, frame: FrameE
     }
   }
   for (const player of acc.players) {
-    const post = frame.players[player.playerIndex]?.post;
+    const framePlayer = frame.players[player.playerIndex];
+    const post = framePlayer?.post;
     player.previous = post ? { internalCharacterId: post.internalCharacterId, actionStateId: post.actionStateId,
-      actionStateCounter: post.actionStateCounter, percent: post.percent, stocksRemaining: post.stocksRemaining, instanceId: post.instanceId, isAirborne: post.isAirborne } : null;
+      actionStateCounter: post.actionStateCounter, percent: post.percent, stocksRemaining: post.stocksRemaining, instanceId: post.instanceId,
+      isAirborne: post.isAirborne, inputButtons: inputButtons(framePlayer) } : null;
   }
   acc.previousFrame = frame.frame;
 }

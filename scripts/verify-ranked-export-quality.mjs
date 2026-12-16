@@ -21,7 +21,7 @@ const writeJson = (file, value) => writeFile(file, JSON.stringify(value) + "\n")
 const side = characterId => ({ characterId, totalDamage: 20, neutralWins: 1, openingsPerKill: 2, damagePerOpening: 20, inputsPerMinute: 250,
   lCancelSuccess: 1, lCancelFail: 0, techs: { inPlace: 0, toward: 0, away: 0, missed: 0, wallSuccess: 0, wallMissed: 0 },
   actions: Object.fromEntries(ACTIONS.map(action => [action, 0])), moveStats: {} });
-const record = () => ({ statsVersion: 10, durationFrames: 3600, stageId: 31, isTeams: false, winnerIndex: 0, players: [side(20), side(2)] });
+const record = () => ({ statsVersion: 11, durationFrames: 3600, stageId: 31, isTeams: false, winnerIndex: 0, players: [side(20), side(2)] });
 function member(name, bytes) {
   const header = Buffer.alloc(512); header.write(name); header.write(bytes.length.toString(8).padStart(11, "0") + "\0", 124); header.fill(32, 148, 156); header.write("0", 156);
   const sum = header.reduce((total, byte) => total + byte, 0); header.write(sum.toString(8).padStart(6, "0") + "\0 ", 148);
@@ -61,7 +61,7 @@ try {
   for (const value of [NaN, Infinity, 0.5, undefined]) {
     const malformed = record(); malformed.players[0].actions.airDodges = value;
     assert.deepEqual(rankedExportRejectionReasons({ record: malformed }), [], "the exclusion is limited to known negative integer counts");
-    assert.throws(() => createRankedAggregator({ statsVersion: 10, interactionStatsVersion: 9 }).add({ sha256: sha256("malformed"), record: malformed, tiers: ["diamond", "master"] }), /invalid action airDodges/);
+    assert.throws(() => createRankedAggregator({ statsVersion: 11, interactionStatsVersion: 9 }).add({ sha256: sha256("malformed"), record: malformed, tiers: ["diamond", "master"] }), /invalid action airDodges/);
   }
   const built = await buildRankedBaselines(options);
   assert.equal(built.parsed, 0); assert.equal(built.reused, 3);
