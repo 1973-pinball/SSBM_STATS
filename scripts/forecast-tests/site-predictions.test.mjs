@@ -9,7 +9,7 @@ import {
 
 import { projectSeededBracket } from "../lib/forecast/bracket-projection.mjs";
 
-const GENERATED_PATH = new URL("../../src/lib/tournamentPredictionData.ts", import.meta.url);
+const GENERATED_PATH = new URL("../../src/data/tournament-predictions.json", import.meta.url);
 const EXPECTED_MODELS = [
   "dynamic-bradley-terry",
   "glicko2",
@@ -78,10 +78,9 @@ test("keeping snapshots preserves the old row and makes generation idempotent", 
 
 test("catalog reader handles quoted braces and rejects malformed existing artifacts", () => {
   const expected = { schemaVersion: 1, tournaments: [{ id: "event", name: 'Name with } and "quotes"' }] };
-  assert.deepEqual(readGeneratedCatalog(`export const TOURNAMENT_PREDICTIONS = ${JSON.stringify(expected)} satisfies Catalog;`), expected);
-  assert.throws(() => readGeneratedCatalog("export const OTHER = {};"), /missing/);
-  assert.throws(() => readGeneratedCatalog("export const TOURNAMENT_PREDICTIONS = {"), /unterminated/);
-  assert.throws(() => readGeneratedCatalog("export const TOURNAMENT_PREDICTIONS = {\"schemaVersion\":2,\"tournaments\":[]};"), /Unsupported/);
+  assert.deepEqual(readGeneratedCatalog(JSON.stringify(expected)), expected);
+  assert.throws(() => readGeneratedCatalog("{"), SyntaxError);
+  assert.throws(() => readGeneratedCatalog('{"schemaVersion":2,"tournaments":[]}'), /Unsupported/);
 });
 
 test("training stops at the earlier snapshot or event start and excludes the target", () => {

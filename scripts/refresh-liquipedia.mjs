@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Monthly top-up for src/lib/liquipedia/data.ts.
+// Monthly top-up for src/data/liquipedia-history.json.
 //
 // Append-only by design: it adds majors dated after the current snapshot and
 // ranking editions not already present, and never rewrites or removes existing
@@ -160,6 +160,6 @@ async function main() {
 main().catch((err) => {
   console.error(err.message);
   // A Liquipedia block is expected occasionally and is not a red build: exit 2
-  // leaves data.ts untouched and lets next month's run pick it up.
+  // leaves the snapshot untouched and lets next month's run pick it up.
   process.exit(err instanceof RateLimited ? 2 : 1);
 });

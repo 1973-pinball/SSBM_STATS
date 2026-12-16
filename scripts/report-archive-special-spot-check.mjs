@@ -135,7 +135,6 @@ const server = await createServer({
     },
     transform(source, id) {
       if (id.endsWith("/src/components/CommunityArchiveAtlas.tsx")) return `${source}\nexport { formatMoveMetric as spotFormatMoveMetric, archiveMoveMetric as spotArchiveMoveMetric };`;
-      if (id.endsWith("/src/components/Views.tsx")) return `${source}\nexport { MOVE_METRIC_CHOICES as spotMoveMetricChoices };`;
     },
   }],
 });
@@ -144,7 +143,7 @@ try {
   const archive = await server.ssrLoadModule("/src/lib/publicArchive.ts");
   const helpers = await server.ssrLoadModule("/src/lib/executionMoveBenchmarks.ts");
   const atlas = await server.ssrLoadModule("/src/components/CommunityArchiveAtlas.tsx");
-  const { spotMoveMetricChoices } = await server.ssrLoadModule("/src/components/Views.tsx");
+  const { MOVE_METRIC_CHOICES: spotMoveMetricChoices } = await server.ssrLoadModule("/src/components/executionMetrics.ts");
   const { getSpecialMoveCapability } = await server.ssrLoadModule("/src/lib/specialMoves.ts");
   const { num, pct } = await server.ssrLoadModule("/src/lib/format.ts");
   const { charName } = await server.ssrLoadModule("/src/lib/melee.ts");

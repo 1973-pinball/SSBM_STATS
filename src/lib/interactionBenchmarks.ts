@@ -1,9 +1,11 @@
+import interactionBenchmarksUrl from "../data/interaction-benchmarks.json?url&no-inline";
 import type { ChoiceOutcomes } from "./defensiveInteractions";
 import type { RecoveryOutcomes, EdgeguardOutcomes } from "./recoveryInteractions";
 import type { PunishOutcome } from "./punishContext";
 import type { InteractionSummary } from "./interactionSummary";
 import { INTERACTION_STATS_VERSION } from "./types";
 import { decodeInteractionBenchmarks } from "./interactionBenchmarkCodec.mjs";
+import { publicDataset } from "./publicDataset";
 
 export const INTERACTION_COHORTS = ["tournament", "pro"] as const;
 export type InteractionCohort = typeof INTERACTION_COHORTS[number];
@@ -123,16 +125,9 @@ export function parseInteractionBenchmarkData(raw: unknown): InteractionBenchmar
   return raw as unknown as InteractionBenchmarkData;
 }
 
-let loadPromise: Promise<InteractionBenchmarkData> | null = null;
-/** Bundled and lazy: no account data or replay files are transmitted to obtain these estimates. */
-export function loadInteractionBenchmarks(): Promise<InteractionBenchmarkData> {
-  loadPromise ??= import("../data/interaction-benchmarks.json?raw").then(({ default: source }) => {
-    const data = parseInteractionBenchmarkData(decodeInteractionBenchmarks(JSON.parse(source) as unknown));
-    if (!data) throw new Error("Interaction benchmark sample is incompatible with this analysis version.");
-    return data;
-  }).catch((error: unknown) => { loadPromise = null; throw error; });
-  return loadPromise;
-}
+/** Loads a shared static asset without sending replay data or filter values. */
+export const loadInteractionBenchmarks = publicDataset(interactionBenchmarksUrl, (value) =>
+  parseInteractionBenchmarkData(decodeInteractionBenchmarks(value)));
 
 function emptySummary(): InteractionSummary {
   return { games: 0, defenseGames: 0, recoveryGames: 0, punishGames: 0,

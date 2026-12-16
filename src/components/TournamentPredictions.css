@@ -74,24 +74,20 @@
   background: var(--bg-raised);
 }
 
-.tp-model-strip > div {
-  display: grid;
-  min-width: 0;
-  gap: 2px;
-}
-
-.tp-model-strip > div b {
+.tp-model-strip summary {
   color: var(--text);
   font-family: var(--font-display);
   font-size: 13px;
-  letter-spacing: 0.03em;
+  cursor: pointer;
 }
 
-.tp-model-strip > div span {
+.tp-model-strip details p {
+  margin: 4px 0 0;
   color: var(--muted);
   font-size: 12px;
   line-height: 1.45;
 }
+.tp-projection-scope { margin: 6px 0 10px; color: var(--muted); font-size: 12px; }
 
 .tp-model-strip dl {
   display: grid;
@@ -552,7 +548,8 @@
   line-height: 1.55;
 }
 
-.tp-caveat b { color: var(--gold); }
+.tp-caveat summary { color: var(--gold); cursor: pointer; }
+.tp-caveat p { margin: 6px 0 0; }
 
 .tp-meta {
   display: flex;

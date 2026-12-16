@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { collectBackupFiles, packageForecast, verifyForecastBackup } from "../package-forecast.mjs";
@@ -76,6 +76,18 @@ test("backup contains only allowlisted artifacts and restores with verified chec
   assert.equal((await verifyForecastBackup(path.join(restore, ".forecast"))).verified, true);
   await writeFile(path.join(restore, ".forecast", input.dataset), "changed");
   await assert.rejects(verifyForecastBackup(path.join(restore, ".forecast")), /checksum mismatch/);
+});
+
+test("packaging accepts an alias of the research root and still rejects a bundle outside it", async (t) => {
+  const input = await fixture(t);
+  const alias = path.join(input.temp, "root-alias");
+  await symlink(input.root, alias, process.platform === "win32" ? "junction" : "dir");
+  const bundle = path.join("public-raw", path.basename(input.bundle));
+  const selected = await collectBackupFiles({ root: input.root, bundle: path.join(alias, bundle) });
+  assert.equal(selected.bundle, bundle.split(path.sep).join("/"));
+
+  const other = await fixture(t);
+  await assert.rejects(collectBackupFiles({ root: input.root, bundle: other.bundle }), /Invalid public bundle path/);
 });
 
 test("packaging rejects changed model bytes and participant profile fields", async (t) => {

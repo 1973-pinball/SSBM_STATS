@@ -1,9 +1,11 @@
 import { useMemo } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { DATA_AS_OF, MAJORS, PLAYERS, RANKING_EDITIONS, SOURCES } from "../../lib/liquipedia/data";
+import { loadLiquipediaSnapshot, type LiquipediaSnapshot } from "../../lib/liquipedia/snapshot";
 import type { Major } from "../../lib/liquipedia/types";
+import { usePublicDataset } from "../../lib/publicDataset";
 import { careerLeaderboard, compositionByEdition, majorsPerYear, sortedMajors } from "../../lib/liquipedia/select";
 import { Kpi } from "../Kpi";
+import { PublicDatasetNotice } from "../PublicDatasetNotice";
 import { axisStyle, gridStyle, tooltipStyle } from "../chartStyle";
 import { CharStorylinesTable, CompositionBars, CompositionExplorer, PodiumTimeline, Trailblazers } from "./CharComposition";
 import { MajorsRace } from "./MajorsRace";
@@ -18,17 +20,25 @@ const TIER_COLOR = { major: "#5d51b8", supermajor: "#8f7ff7" } as const;
  * global filter bar deliberately does not apply.
  */
 export function Liquipedia() {
+  const { state, retry } = usePublicDataset(loadLiquipediaSnapshot);
+  if (state.status !== "ready") {
+    return <PublicDatasetNotice label="Melee history" loading={state.status === "loading"} onRetry={retry} />;
+  }
+  return <MeleeHistory snapshot={state.data} />;
+}
+
+function MeleeHistory({ snapshot }: { snapshot: LiquipediaSnapshot }) {
   const currentYear = new Date().getFullYear();
   // Netplay-era events are excluded from every total on this tab: a week of an
   // online league isn't the same achievement as winning Genesis, and leaving
   // them in inflated the 2020–21 champions. They stay in the dataset flagged,
   // so the choice is visible and reversible rather than a silent omission.
-  const majors = useMemo(() => MAJORS.filter((m) => !m.online), []);
-  const onlineCount = MAJORS.length - majors.length;
+  const majors = useMemo(() => snapshot.majors.filter((m) => !m.online), [snapshot.majors]);
+  const onlineCount = snapshot.majors.length - majors.length;
 
   const years = useMemo(() => majorsPerYear(majors), [majors]);
-  const comps = useMemo(() => compositionByEdition(RANKING_EDITIONS), []);
-  const leaderboard = useMemo(() => careerLeaderboard(majors, PLAYERS), [majors]);
+  const comps = useMemo(() => compositionByEdition(snapshot.editions), [snapshot.editions]);
+  const leaderboard = useMemo(() => careerLeaderboard(majors, snapshot.players), [majors, snapshot.players]);
   const majorsByYear = useMemo(() => {
     const m = new Map<number, Major[]>();
     for (const major of sortedMajors(majors)) {
@@ -46,23 +56,23 @@ export function Liquipedia() {
   const firstYear = comps[0]?.edition.year ?? "";
   const lastYear = latest?.edition.year ?? "";
 
-  if (majors.length === 0 && RANKING_EDITIONS.length === 0) {
-    return <div className="empty-note">The bundled Liquipedia dataset is empty — regenerate src/lib/liquipedia/data.ts.</div>;
+  if (majors.length === 0 && snapshot.editions.length === 0) {
+    return <div className="empty-note">There are no results in this Melee history snapshot.</div>;
   }
 
   return (
     <>
-      <div className="lq-scope-note">
-        Scene-wide Melee history — the filter bar doesn't apply to this tab. Offline majors only:{" "}
-        {onlineCount} online events from the 2020–21 netplay era are excluded from every count below.
-        {firstYear !== "" && (
-          <>
-            {" "}
-            Two datasets, two spans: majors run from {years[0]?.year ?? ""} on, while the ranking panels start at{" "}
-            {firstYear} — SSBMRank's first edition — so no character "arrives" before then.
-          </>
-        )}
-      </div>
+      <header className="lq-history-heading">
+        <h2>Melee History</h2>
+        <p>Offline majors and SSBMRank from Liquipedia. Major totals exclude {onlineCount} online events.</p>
+        <details>
+          <summary>What the data covers</summary>
+          <p>
+            Major results start in {years[0]?.year ?? "the first recorded year"} and exclude the 2020–21 netplay events.
+            {firstYear !== "" && <> Character ranking panels start with the first SSBMRank edition in {firstYear}.</>}
+          </p>
+        </details>
+      </header>
       <div className="kpi-strip">
         <Kpi label="Offline majors" value={String(majors.length)} delta={`${supermajorCount} supermajors`} />
         <Kpi label="Distinct champions" value={String(leaderboard.length)} />
@@ -74,7 +84,7 @@ export function Liquipedia() {
             delta={`${topChar.count} of ${latest.edition.entries.length} ranked`}
           />
         )}
-        <Kpi label="Ranking editions" value={String(RANKING_EDITIONS.length)} delta={`${firstYear}–${lastYear}`} />
+        <Kpi label="Ranking editions" value={String(snapshot.editions.length)} delta={`${firstYear}–${lastYear}`} />
       </div>
 
       <div className="panel">
@@ -133,7 +143,7 @@ export function Liquipedia() {
 
       <div className="panel">
         <h2>The major titles race</h2>
-        <MajorsRace majors={majors} players={PLAYERS} />
+        <MajorsRace majors={majors} players={snapshot.players} />
       </div>
 
       <div className="panel">
@@ -158,7 +168,7 @@ export function Liquipedia() {
 
       <div className="panel">
         <h2>Character storylines</h2>
-        <CharStorylinesTable comps={comps} majors={majors} players={PLAYERS} />
+        <CharStorylinesTable comps={comps} majors={majors} players={snapshot.players} />
       </div>
 
       <div className="panel">
@@ -187,7 +197,7 @@ export function Liquipedia() {
       <div className="panel">
         <h2>Sources</h2>
         <ul className="lq-sources">
-          {SOURCES.map((s) => (
+          {snapshot.sources.map((s) => (
             <li key={s.url}>
               <a href={s.url} target="_blank" rel="noreferrer">
                 {s.label}
@@ -196,7 +206,7 @@ export function Liquipedia() {
           ))}
         </ul>
         <div className="hint">
-          Data is a bundled snapshot compiled {DATA_AS_OF} from Liquipedia's Smash wiki (content licensed{" "}
+          Data is a snapshot{snapshot.asOf && ` compiled ${snapshot.asOf}`} from Liquipedia's Smash wiki (content licensed{" "}
           <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noreferrer">
             CC BY-SA 3.0
           </a>

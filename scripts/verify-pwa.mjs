@@ -114,9 +114,10 @@ async function verify() {
       for (const url of urls) vm.runInContext(readFileSync(artifact(url), 'utf8'), context, { filename: pathnameOf(url), timeout: 5000 });
     },
     async fetch(request) {
-      assert.equal(offline, false, `Offline requests must use precache: ${urlOf(request)}`);
+      assert.equal(offline, false, `Offline requests must use cache: ${urlOf(request)}`);
       fetched.add(pathnameOf(request));
-      return new Response(readFileSync(artifact(urlOf(request))), { status: 200 });
+      const headers = pathnameOf(request).endsWith('.json') ? { 'Content-Type': 'application/json; charset=utf-8' } : undefined;
+      return new Response(readFileSync(artifact(urlOf(request))), { status: 200, headers });
     },
   };
   worker.self = worker;
@@ -130,10 +131,16 @@ async function verify() {
   async function dispatch(type, properties = {}) {
     const pending = [];
     let response;
+    const extend = (promise) => {
+      const task = Promise.resolve(promise);
+      pending.push(task);
+      // Worker response and completion can reject independently on a cache miss.
+      void task.catch(() => {});
+    };
     const event = Object.assign(type === 'fetch' ? new FetchEvent() : {}, properties, {
       type,
-      waitUntil(promise) { pending.push(Promise.resolve(promise)); },
-      respondWith(promise) { response = Promise.resolve(promise); pending.push(response); },
+      waitUntil: extend,
+      respondWith(promise) { response = Promise.resolve(promise); extend(response); },
     });
     for (const callback of listeners.get(type) ?? []) {
       const result = callback(event);
@@ -181,10 +188,26 @@ async function verify() {
   for (const file of [...shell, 'manifest.webmanifest']) {
     assert.ok(cached.has('/' + file), `Full offline shell includes ${file}`);
   }
-  const largeReference = files.find(file => /^assets\/interaction-benchmarks-.*\.js$/.test(file));
-  assert.ok(largeReference, 'Lazy interaction reference exists');
-  const referenceSize = statSync(artifact('/' + largeReference)).size;
-  assert.ok(referenceSize > 2 * 1024 * 1024 && referenceSize < 5 * 1024 * 1024, 'Large interaction reference exercises the raised precache limit');
+  const optionalDatasets = files.filter(file => /^assets\/(interaction-benchmarks|liquipedia-history|tournament-predictions|tournament-backtest)-[\w-]+\.json$/.test(file));
+  assert.equal(optionalDatasets.length, 4, 'All four optional snapshots are emitted as hashed JSON');
+  const runtimeCache = 'ssbm-public-snapshots';
+  assert.ok(!stores.has(runtimeCache), 'Installation creates no public snapshot cache');
+  offline = true;
+  await assert.rejects(dispatch('fetch', { request: new WorkerRequest('/' + optionalDatasets[0]) }), /no-response/,
+    'An unvisited snapshot is unavailable offline');
+  offline = false;
+  const runtime = await caches.open(runtimeCache);
+  const olderSnapshots = Array.from({ length: 12 }, (_, index) => `/assets/liquipedia-history-obsolete-${index}.json`);
+  for (const url of olderSnapshots) await runtime.put(url, new Response('{}'));
+  for (const file of optionalDatasets) {
+    const url = '/' + file;
+    assert.ok(!cached.has(url) && !fetched.has(url), `No install-time fetch: ${file}`);
+    const response = await dispatch('fetch', { request: new WorkerRequest(url) });
+    assert.deepEqual(Buffer.from(await response.arrayBuffer()), readFileSync(artifact(url)), `Runtime fetch bytes: ${file}`);
+    assert.ok(await caches.match(url, { cacheName: runtimeCache }), `First visit caches ${file}`);
+  }
+  assert.equal((await runtime.keys()).length, 12, 'The runtime cache stays bounded across deployments');
+  assert.equal(await runtime.match(olderSnapshots[0]), undefined, 'The oldest snapshot is evicted first');
   for (const url of cached) {
     assert.ok(!/^\/(share|ranked)\//.test(url), `Heavy optional data stays out of precache: ${url}`);
     assert.ok(!seoPages.some(page => url === `/${page}.html`), `Post-build SEO page stays out of precache: ${url}`);
@@ -218,7 +241,12 @@ async function verify() {
     assert.ok(response, `Lazy asset is served offline: ${file}`);
     assert.deepEqual(Buffer.from(await response.arrayBuffer()), readFileSync(artifact('/' + file)), `Offline asset bytes: ${file}`);
   }
-  console.log(`PWA verification passed: ${cached.size} cached assets, ${fetched.size} fetched paths, manifest and byte revisions, manual registration, install/activate, offline lazy assets, SPA fallback, SEO and ranked exclusions.`);
+  for (const file of optionalDatasets) {
+    const response = await dispatch('fetch', { request: new WorkerRequest('/' + file) });
+    assert.deepEqual(Buffer.from(await response.arrayBuffer()), readFileSync(artifact('/' + file)), `Downloaded snapshot stays available offline: ${file}`);
+  }
+  const precacheBytes = [...cached].reduce((sum, url) => sum + statSync(artifact(url)).size, 0);
+  console.log(`PWA verification passed: ${cached.size} precached assets (${(precacheBytes / 1024).toFixed(2)} KiB), ${optionalDatasets.length} runtime-cached snapshots, manifest and byte revisions, manual registration, install/activate, offline shell, SPA fallback, SEO and ranked exclusions.`);
 }
 
 try { await verify(); }

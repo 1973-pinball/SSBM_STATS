@@ -1,5 +1,6 @@
 /** Exact matchup/stage selection, sampled coverage and comparable denominators. */
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
@@ -157,7 +158,21 @@ try {
   assert.match(rankedOnly, /No matching sample/, "a different ranked stage never becomes an exact match");
   delete globalThis.__ssbmRankedInteractionFixture;
 
-  const bundled = await loadInteractionBenchmarks();
+  const fetchBefore = globalThis.fetch;
+  let requests = 0;
+  globalThis.fetch = async (url) => {
+    assert.equal(new URL(String(url), "https://fixture.invalid").pathname, "/src/data/interaction-benchmarks.json");
+    if (++requests === 1) return new Response(null, { status: 503 });
+    return new Response(await readFile(new URL("../src/data/interaction-benchmarks.json", import.meta.url)));
+  };
+  let bundled;
+  try {
+    await assert.rejects(loadInteractionBenchmarks(), /503/);
+    const [first, second] = await Promise.all([loadInteractionBenchmarks(), loadInteractionBenchmarks()]);
+    assert.equal(first, second, "concurrent loads share the validated result");
+    assert.equal(requests, 2, "a failed request can retry without duplicating the next request");
+    bundled = first;
+  } finally { globalThis.fetch = fetchBefore; }
   assert.equal(bundled.statsVersion, INTERACTION_STATS_VERSION, "bundled sample matches detector version");
   const { LEDGE_OPTION_LABELS, OOS_OPTION_LABELS } = await server.ssrLoadModule("/src/lib/defensiveInteractions.ts");
   const { RECOVERY_ROUTE_LABELS, EDGEGUARD_TACTIC_LABELS } = await server.ssrLoadModule("/src/lib/recoveryInteractions.ts");

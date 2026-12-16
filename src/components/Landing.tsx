@@ -36,6 +36,8 @@ export function Landing({
 }: Props) {
   const folderInputRef = useRef<HTMLInputElement>(null);
   const filesInputRef = useRef<HTMLInputElement>(null);
+  const isRestoring = cloudRestoring !== null;
+  const pickFolder = supportsFsAccess ? onPickDirectory : () => folderInputRef.current?.click();
 
   return (
     <div className="landing">
@@ -47,54 +49,41 @@ export function Landing({
         Slippi replay stats, <span className="accent">parsed in your browser</span>
       </h1>
       <p className="sub">
-        Connect your Slippi replay folders and get a full statistical readout of your play: win rates by
-        opponent, matchup, and stage, kill stats, and execution trends. Standard <span className="data">.slp</span> and
-        compressed <span className="data">.slpz</span> files can be mixed together, and everything is parsed in your browser.
+        See your win rates, matchups, and execution trends from <span className="data">.slp</span> and{" "}
+        <span className="data">.slpz</span> files. Your replays stay on this device.
       </p>
       <div className="cta-row">
-        {supportsFsAccess ? (
-          <button className="primary" onClick={onPickDirectory} disabled={cloudRestoring !== null}>
-            Select replay folder
-          </button>
-        ) : (
-          <button className="primary" onClick={() => folderInputRef.current?.click()} disabled={cloudRestoring !== null}>
-            Select replay folder
-          </button>
-        )}
-        <button className="ghost" onClick={() => filesInputRef.current?.click()} disabled={cloudRestoring !== null}>
-          Add replay files
+        <button className="primary" onClick={pickFolder} disabled={isRestoring}>
+          Select replay folder
         </button>
-        <button className="ghost" onClick={onDemo} disabled={cloudRestoring !== null}>
+        <button className="ghost" onClick={onDemo} disabled={isRestoring}>
           Explore with demo data
         </button>
-        {onInstall && (
-          <button className="ghost" onClick={onInstall}>
-            Install app
-          </button>
-        )}
-        {onCloudSignIn && (
-          <button
-            className="ghost"
-            style={{ display: "inline-flex", alignItems: "center", gap: 8 }}
-            onClick={onCloudSignIn}
-            disabled={cloudRestoring !== null || !online}
-          >
-            <GoogleG size={15} />
-            {cloudRestoring !== null
-              ? cloudRestoring > 0
-                ? `Restoring ${cloudRestoring.toLocaleString()} games…`
-                : "Restoring your stats…"
-              : online
-                ? "Sign in with Google to restore"
-                : "Cloud restore unavailable offline"}
-          </button>
-        )}
       </div>
-      <p className="folder-scan-note">
-        <b>Start with one replay folder, then use Add folder on your dashboard to include more.</b> All subfolders are
-        included automatically, and games found in multiple folders count once.
-        {!supportsFsAccess && " This browser requires selecting each folder again to import new replays."}
-      </p>
+      {isRestoring && (
+        <p className="folder-scan-note" role="status">
+          {cloudRestoring > 0 ? `Restoring ${cloudRestoring.toLocaleString()} games…` : "Restoring your stats…"}
+        </p>
+      )}
+      <details className="landing-options">
+        <summary>Other ways to start</summary>
+        <div className="cta-row">
+          <button className="ghost" onClick={() => filesInputRef.current?.click()} disabled={isRestoring}>
+            Add replay files
+          </button>
+          {onCloudSignIn && (
+            <button className="ghost" onClick={onCloudSignIn} disabled={isRestoring || !online}>
+              <span className="btn-icon"><GoogleG size={15} /> Sign in with Google to restore</span>
+            </button>
+          )}
+          {onInstall && <button className="ghost" onClick={onInstall}>Install app</button>}
+        </div>
+        <p className="folder-scan-note">
+          Slippi normally saves replays in <span className="data">Documents\Slippi</span> on Windows and{" "}
+          <span className="data">~/Slippi</span> on Mac and Linux. Import includes subfolders and counts duplicate games once.
+          {!supportsFsAccess && " Select the folder again to import new replays in this browser."}
+        </p>
+      </details>
       <input
         ref={folderInputRef}
         type="file"
@@ -119,24 +108,16 @@ export function Landing({
           e.currentTarget.value = "";
         }}
       />
-      {/* Neither public tab touches replays, so they should not sit behind the
-          folder picker or demo mode. */}
-      <div className="landing-aside">
-        No replays to hand? <button className="linky" onClick={onBrowseCommunity} disabled={cloudRestoring !== null}>Explore anonymous community benchmarks</button>
-        {", "}<button className="linky" onClick={onBrowseHistory} disabled={cloudRestoring !== null}>browse Melee tournament history</button>
-        {", or "}<button className="linky" onClick={onBrowseTournaments} disabled={cloudRestoring !== null}>explore replay-derived tournaments</button>. None needs
-        access to your replay folder.
-      </div>
-      <div className="hint" style={{ marginTop: 10 }}>
-        Slippi saves replays to <span style={{ fontFamily: "var(--font-data)" }}>Documents\Slippi</span> by default
-        (<span style={{ fontFamily: "var(--font-data)" }}>~/Slippi</span> on Mac/Linux) — the picker opens in Documents
-        to get you close.
-      </div>
-      {/* This is the claim the whole product rests on, and it was set in 12px
-          --faint under a divider. Sized and split so it can actually be read
-          at the moment someone is deciding whether to sign in. */}
-      <div className="privacy">
-        <p className="privacy-lead"><b>Your replays never leave your machine.</b></p>
+      <section className="landing-aside" aria-labelledby="landing-explore">
+        <h2 id="landing-explore">Explore without replays</h2>
+        <div className="landing-explore-links">
+          <button className="linky" onClick={onBrowseCommunity} disabled={isRestoring}>Community benchmarks</button>
+          <button className="linky" onClick={onBrowseTournaments} disabled={isRestoring}>Tournament Predictions</button>
+          <button className="linky" onClick={onBrowseHistory} disabled={isRestoring}>Melee History</button>
+        </div>
+      </section>
+      <details className="privacy">
+        <summary className="privacy-lead">How your data stays private</summary>
         {onCloudSignIn ? (
           <ul className="privacy-points">
             <li>Signing in syncs <b>only parsed stats</b> — never replay files — to your own private account.</li>
@@ -154,15 +135,12 @@ export function Landing({
           // that happened.
           <p className="privacy-points">No uploads and no accounts. Aggregate, cookieless visit counting is the only thing recorded, and it never touches replay data.</p>
         )}
-      </div>
-      {/* Below the privacy panel on purpose: worth saying plainly, but it is
-          not the claim someone is weighing when they decide to point this at
-          their replay folder. */}
+      </details>
       <p className="landing-made-with">
         <b>Built with AI assistance.</b> AI coding tools were used throughout — and countless hours of hands-on
         refinement, testing, and design went in on top of them.
       </p>
-      {!online && <div className="badge gold">Offline mode · demo, cached stats, and Melee history still work.</div>}
+      {!online && <div className="badge gold" role="status">Offline. Demo and saved stats are available. Public data may need an initial online visit.</div>}
     </div>
   );
 }

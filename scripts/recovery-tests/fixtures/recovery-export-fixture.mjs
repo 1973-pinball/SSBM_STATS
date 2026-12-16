@@ -5,7 +5,7 @@ import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "vite";
-import { readDataset } from "../../lib/liquipedia-data.mjs";
+import { DATA_PATH, readDataset } from "../../lib/liquipedia-data.mjs";
 import { computeArchiveContentSha256 } from "../../lib/archive-content-hash.mjs";
 import { RECOVERY_BOUNDARY_CONTRACT, RECOVERY_PARSER_INPUTS } from "../../lib/archive-recovery-boundary.mjs";
 import { OOTB5_EVIDENCE } from "../../lib/ootb5-recovery.mjs";
@@ -168,7 +168,7 @@ export async function createRecoveryExportFixture(directory, { paddingBundles = 
       beforeDir: exports[0].dir, afterDir: exports[1].dir, curation: path.join(roots[1], "curation.local.json"),
       report: path.join(directory, "readiness.local.json") },
     dependencies: { contract, requiredCharacters: [1, 18], registries: { events, series, identities, supplemental,
-      rankings: path.join(REPOSITORY, "src/lib/liquipedia/data.ts") } },
+      rankings: DATA_PATH } },
   };
   return { directory, common, before: { ...common, ...exports[0] }, after: { ...common, ...exports[1] }, pipeline };
 }

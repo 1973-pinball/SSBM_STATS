@@ -13,11 +13,6 @@ const server = await createServer({
     load(id) {
       if (id.endsWith("/src/lib/supabase.ts")) return "export const supabase = null;";
     },
-    transform(source, id) {
-      if (id.endsWith("/src/components/Views.tsx")) {
-        return `${source}\nexport { ACTION_SERIES as testActionSeries, archiveActionBenchmark as testArchiveActionBenchmark };\n`;
-      }
-    },
   }],
 });
 
@@ -131,12 +126,13 @@ try {
   const demoRow = rowFor(demoGames.slice(-150));
   assert.ok(demoRow.covered > 0 && demoRow.perGame !== null && Number.isFinite(demoRow.perGame), "Existing demo analysis supplies the new metric without new parser fields");
 
-  const { Execution, testActionSeries, testArchiveActionBenchmark } = await server.ssrLoadModule("/src/components/Views.tsx");
-  const series = testActionSeries.find(row => row.key === "ledgedashes");
+  const { Execution } = await server.ssrLoadModule("/src/components/ExecutionView.tsx");
+  const { ACTION_SERIES, archiveActionBenchmark } = await server.ssrLoadModule("/src/components/executionMetrics.ts");
+  const series = ACTION_SERIES.find(row => row.key === "ledgedashes");
   assert.ok(series, "Actions chart has a Ledgedashes picker");
   assert.equal(series.label, "Ledgedashes");
   assert.equal(series.value(independent), null); assert.equal(series.oppValue(independent), 3);
-  assert.equal(testArchiveActionBenchmark({ game_count: 100, metrics: { actions: {} } }, "ledgedashes"), null,
+  assert.equal(archiveActionBenchmark({ game_count: 100, metrics: { actions: {} } }, "ledgedashes"), null,
     "Archives without ledgedash counters do not provide a fabricated zero reference");
   const markup = renderToStaticMarkup(createElement(Execution, { games: recent, isDemo: false,
     selectedCharacterId: null, selectedOpponentCharacterId: null }));

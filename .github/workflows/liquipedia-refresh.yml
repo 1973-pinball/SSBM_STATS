@@ -38,7 +38,7 @@ jobs:
 
       # Fetches only what's missing (majors dated after the snapshot, editions
       # not yet present) and rate-limits itself. Exit 2 means Liquipedia was
-      # blocking us: data.ts is untouched, so treat it as "nothing to do" and
+      # blocking us: the snapshot is untouched, so treat it as "nothing to do" and
       # let next week's run pick it up rather than paging anyone with a red X.
       - name: Fetch new majors and rankings
         id: refresh
@@ -66,7 +66,7 @@ jobs:
 
       # Keep wiki-derived summary text in action inputs, never shell source.
       # Do not run on unchanged/rate-limited fetches: an existing update PR
-      # must survive an unavailable upstream. Only data.ts may be committed.
+      # must survive an unavailable upstream. Only the snapshot may be committed.
       - name: Create or update snapshot pull request
         if: steps.refresh.outputs.changed == 'true'
         uses: peter-evans/create-pull-request@5f6978faf089d4d20b00c7766989d076bb2fc7f1 # v8.1.1
@@ -74,7 +74,7 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
           base: main
           branch: automation/liquipedia-snapshot
-          add-paths: src/lib/liquipedia/data.ts
+          add-paths: src/data/liquipedia-history.json
           author: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
           committer: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
           commit-message: 'Liquipedia snapshot: ${{ steps.refresh.outputs.summary }}'
@@ -84,7 +84,7 @@ jobs:
 
             ${{ steps.refresh.outputs.summary }}
 
-            Validation: the refresh workflow passed `npm run build` before proposing this update. Only `src/lib/liquipedia/data.ts` is included.
+            Validation: the refresh workflow passed `npm run build` before proposing this update. Only `src/data/liquipedia-history.json` is included.
 
             If GitHub shows **Approve workflows to run**, approve the normal PR checks. The required `build` and `Vercel` checks must pass before merging; this bot does not merge or bypass branch protections.
 

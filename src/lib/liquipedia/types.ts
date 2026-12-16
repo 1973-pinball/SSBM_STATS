@@ -1,4 +1,4 @@
-// Types for the bundled Liquipedia dataset (see data.ts). This is scene-wide
+// Types for the generated Liquipedia snapshot. This is scene-wide
 // esports history — completely separate from the user's own replay records.
 
 export type MajorTier = "major" | "supermajor";
@@ -8,7 +8,7 @@ export interface Major {
   year: number;
   /** End date, "YYYY-MM-DD" (or "YYYY-MM" when Liquipedia lists no day). */
   date: string;
-  /** Singles winner tag, normalized (see PLAYERS keys). */
+  /** Singles winner tag, normalized to a snapshot player key. */
   winner: string;
   runnerUp?: string;
   /** Liquipedia Premier/Tier-1 events are supermajors; everything else "major". */

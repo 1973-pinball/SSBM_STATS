@@ -133,9 +133,9 @@ npm run predictions:backtest-data
 
 The builder hash-checks the selected historical dataset, evaluation report, and
 upcoming-event source bundle before writing
-**src/lib/tournamentPredictionData.ts**. The second command hash-checks the two
+**src/data/tournament-predictions.json**. The second command hash-checks the two
 mode-specific nested-tuning results and writes the aggregate-only
-**src/lib/tournamentPredictionBacktestData.ts** comparison bundle. The browser
+**src/data/tournament-backtest.json** comparison bundle. The browser
 receives only the small public prediction catalog and aggregate backtest data:
 public player IDs/names, seeds, model descriptions, held-out aggregate scores,
 projected matchups, and source provenance. It receives no per-set forecast row,
@@ -253,8 +253,8 @@ sanitized aggregate backtest bundle described above:
 | storage-reports/&lt;hash&gt;/storage.json | Measured file inventory and explicit database capacity scenarios |
 | storage-reports/&lt;hash&gt;/storage.md | Human-readable local storage report |
 | latest-storage.json | Storage-report pointer and dataset hash |
-| src/lib/tournamentPredictionData.ts | Tracked, reviewed public upcoming-event prediction catalog |
-| src/lib/tournamentPredictionBacktestData.ts | Tracked, generated six-model aggregate UI bundle; no per-set rows or credentials |
+| src/data/tournament-predictions.json | Tracked, reviewed public upcoming-event prediction catalog |
+| src/data/tournament-backtest.json | Tracked, generated six-model aggregate UI bundle; no per-set rows or credentials |
 
 An alternate **--root DIR** must be outside the checkout. In-repo output is
 restricted to .forecast, preventing accidental public/ or source-bundle writes.

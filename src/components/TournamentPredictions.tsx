@@ -1,7 +1,7 @@
 import { useMemo, useState, type CSSProperties } from "react";
 import { pct, shortDate } from "../lib/format";
-import { TOURNAMENT_PREDICTIONS } from "../lib/tournamentPredictionData";
-import { TOURNAMENT_PREDICTION_BACKTEST } from "../lib/tournamentPredictionBacktestData";
+import { usePublicDataset } from "../lib/publicDataset";
+import { loadTournamentSnapshots } from "../lib/tournamentSnapshots";
 import type {
   TournamentPrediction,
   TournamentPredictionMatch,
@@ -9,11 +9,13 @@ import type {
   TournamentPredictionPlayer,
 } from "../lib/tournamentPredictionData.types";
 import type {
+  TournamentPredictionBacktestBundle,
   TournamentPredictionBacktestEvidenceModeId,
   TournamentPredictionBacktestMetrics,
   TournamentPredictionBacktestModel,
   TournamentPredictionSelectedSetting,
 } from "../lib/tournamentPredictionBacktestData.types";
+import { PublicDatasetNotice } from "./PublicDatasetNotice";
 import "./TournamentPredictions.css";
 
 const TOP16_PATHS = [
@@ -110,19 +112,20 @@ function hasClearTuningGain(model: TournamentPredictionBacktestModel): boolean {
 }
 
 function BacktestComparison({
+  backtest,
   evidenceModeId,
   selectedModelId,
   onEvidenceModeChange,
   onSelectModel,
 }: {
+  backtest: TournamentPredictionBacktestBundle;
   evidenceModeId: TournamentPredictionBacktestEvidenceModeId;
   selectedModelId: TournamentPredictionModelId;
   onEvidenceModeChange: (mode: TournamentPredictionBacktestEvidenceModeId) => void;
   onSelectModel: (model: TournamentPredictionModelId) => void;
 }) {
   const [metric, setMetric] = useState<BacktestMetric>("logLoss");
-  const evidenceMode = TOURNAMENT_PREDICTION_BACKTEST.modes.find((mode) => mode.id === evidenceModeId)
-    ?? TOURNAMENT_PREDICTION_BACKTEST.modes[0]!;
+  const evidenceMode = backtest.modes.find((mode) => mode.id === evidenceModeId) ?? backtest.modes[0]!;
   const metricConfig = BACKTEST_METRICS.find((option) => option.id === metric) ?? BACKTEST_METRICS[0]!;
   const models = [...evidenceMode.models].sort((a, b) => {
     const difference = a.eventMacro[metric] - b.eventMacro[metric];
@@ -138,7 +141,7 @@ function BacktestComparison({
           <p>Whole tournaments are held out. Bar length shows improvement over neutral; select a model row to redraw the bracket.</p>
         </div>
         <div className="tp-backtest-modes" aria-label="Historical evidence mode">
-          {TOURNAMENT_PREDICTION_BACKTEST.modes.map((mode) => (
+          {backtest.modes.map((mode) => (
             <button
               type="button"
               key={mode.id}
@@ -207,8 +210,8 @@ function BacktestComparison({
         <b>Retrospective, not snapshot-verified.</b> {evidenceMode.description}. This saved historical comparison is separate from the selected tournament's training snapshot. These are set-level results conditional on realized matchups, not bracket, Top-8, or title-odds backtests. Hyperparameters are selected only from earlier inner folds; no model family is automatically selected.
       </div>
       <div className="tp-backtest-meta">
-        <span>{TOURNAMENT_PREDICTION_BACKTEST.coverage.events} held-out events</span>
-        <span>{TOURNAMENT_PREDICTION_BACKTEST.coverage.sets.toLocaleString()} held-out sets</span>
+        <span>{backtest.coverage.events} held-out events</span>
+        <span>{backtest.coverage.sets.toLocaleString()} held-out sets</span>
         <span>Event-macro scoring</span>
       </div>
     </section>
@@ -376,7 +379,14 @@ function snapshotDateLabel(fetchedAt: string) {
 }
 
 export function TournamentPredictions() {
-  const tournaments: readonly TournamentPrediction[] = TOURNAMENT_PREDICTIONS.tournaments;
+  const { state, retry } = usePublicDataset(loadTournamentSnapshots);
+  if (state.status !== "ready") {
+    return <PublicDatasetNotice label="tournament predictions" loading={state.status === "loading"} onRetry={retry} />;
+  }
+  return <PredictionSnapshot {...state.data} />;
+}
+
+function PredictionSnapshot({ tournaments, backtest }: Awaited<ReturnType<typeof loadTournamentSnapshots>>) {
   const initialTournament = tournaments[0];
   const [selectedSnapshot, setSelectedSnapshot] = useState(initialTournament ? snapshotKey(initialTournament) : "");
   const [modelId, setModelId] = useState(initialTournament?.defaultModelId ?? "");
@@ -385,8 +395,7 @@ export function TournamentPredictions() {
   const model = tournament?.models.find((item) => item.id === modelId)
     ?? tournament?.models.find((item) => item.id === tournament.defaultModelId)
     ?? tournament?.models[0];
-  const evidenceMode = TOURNAMENT_PREDICTION_BACKTEST.modes.find((mode) => mode.id === evidenceModeId)
-    ?? TOURNAMENT_PREDICTION_BACKTEST.modes[0]!;
+  const evidenceMode = backtest.modes.find((mode) => mode.id === evidenceModeId) ?? backtest.modes[0]!;
   const modelEvidence = evidenceMode.models.find((item) => item.id === model?.id);
   const players = useMemo(() => new Map((tournament?.players ?? []).map((player) => [player.id, player])), [tournament]);
   const matches = useMemo(() => indexMatches(model?.matches ?? []), [model]);
@@ -401,9 +410,8 @@ export function TournamentPredictions() {
     <section className="panel ta-forecast tp-predictions" aria-labelledby="tp-title">
       <div className="tp-heading">
         <div>
-          <div className="eyebrow">Experimental · public tournament data</div>
           <h2 id="tp-title">Tournament Predictions</h2>
-          <p>Choose a tournament and model to redraw the projected matchup path.</p>
+          <p>Experimental matchup paths from public tournament data.</p>
         </div>
         <div className="tp-controls">
           <label htmlFor="prediction-tournament">Tournament
@@ -427,20 +435,11 @@ export function TournamentPredictions() {
             </select>
           </label>
           <label htmlFor="prediction-model">Model
-            <select id="prediction-model" value={model.id} aria-describedby="tp-model-explanation tp-caveat" onChange={(event) => setModelId(event.target.value)}>
+            <select id="prediction-model" value={model.id} aria-describedby="tp-projection-scope" onChange={(event) => setModelId(event.target.value)}>
               {tournament.models.map((item) => <option key={item.id} value={item.id}>{item.shortName}</option>)}
             </select>
           </label>
         </div>
-      </div>
-
-      <div className="tp-model-strip" id="tp-model-explanation">
-        <div><b>{model.shortName}</b><span>{model.explanation} Scores summarize the saved {TOURNAMENT_PREDICTION_BACKTEST.coverage.events}-event historical model comparison under the evidence mode selected below.</span></div>
-        <dl aria-label={`${evidenceMode.label} saved historical model comparison; lower Brier score and log loss are better`}>
-          <div><dt>OOS Brier</dt><dd>{(modelEvidence?.eventMacro.brier ?? model.heldOut.brier).toFixed(3)}</dd></div>
-          <div><dt>OOS log loss</dt><dd>{(modelEvidence?.eventMacro.logLoss ?? model.heldOut.logLoss).toFixed(3)}</dd></div>
-          <div><dt>Test sets</dt><dd>{(modelEvidence?.outerSets ?? model.heldOut.predictions).toLocaleString()}</dd></div>
-        </dl>
       </div>
 
       <div className="tp-winner">
@@ -450,6 +449,22 @@ export function TournamentPredictions() {
           {final ? ` · ${pct(final.probabilities[final.playerIds[0] === champion.id ? 0 : 1], 1)} raw set estimate` : ""}
           {final?.decision === "lower-seed-number" ? " · display tie-break only" : ""}
         </p>
+      </div>
+      <p className="tp-projection-scope" id="tp-projection-scope">
+        {tournament.scenario.label}. Percentages estimate individual sets along the projected path.
+        {model.fit?.converged === false && <> This model fit did not converge.</>}
+      </p>
+
+      <div className="tp-model-strip">
+        <details>
+          <summary>About this model</summary>
+          <p>{model.explanation} Scores summarize the {backtest.coverage.events}-event historical comparison under {evidenceMode.label}.</p>
+        </details>
+        <dl aria-label={`${evidenceMode.label} saved historical model comparison; lower Brier score and log loss are better`}>
+          <div><dt>OOS Brier</dt><dd>{(modelEvidence?.eventMacro.brier ?? model.heldOut.brier).toFixed(3)}</dd></div>
+          <div><dt>OOS log loss</dt><dd>{(modelEvidence?.eventMacro.logLoss ?? model.heldOut.logLoss).toFixed(3)}</dd></div>
+          <div><dt>Test sets</dt><dd>{(modelEvidence?.outerSets ?? model.heldOut.predictions).toLocaleString()}</dd></div>
+        </dl>
       </div>
 
       {top32Opening.length > 0 && (
@@ -468,11 +483,14 @@ export function TournamentPredictions() {
       <Top16Paths tournament={tournament} matches={matches} players={players} />
       <Top8Bracket matches={matches} players={players} champion={champion} />
 
-      <div className="tp-caveat" id="tp-caveat">
-        <b>{tournament.scenario.label}.</b> {tournament.scenario.explanation} This is an experimental path, not a confirmed later-round bracket, full-field simulation, title probability, or confidence interval. Entrants and routing can change while the event is {tournament.snapshot.state}.
-        {model.fit?.converged === false && <> This model fit did not converge; treat its estimates with additional caution.</>}
-        {tournament.scenario.missingPoolNames.length > 0 && <> The snapshot has no set rows for {tournament.scenario.missingPoolNames.join(", ")} ({tournament.scenario.missingEntrantCount} entrants), so the complete upstream field cannot yet be simulated.</>}
-      </div>
+      <details className="tp-caveat">
+        <summary>Bracket assumptions and limitations</summary>
+        <p>
+          {tournament.scenario.explanation} Entrants and routing can change while the event is {tournament.snapshot.state}.
+          The chart shows one possible path with individual set estimates. A complete bracket, title odds, and confidence intervals would require further analysis.
+          {tournament.scenario.missingPoolNames.length > 0 && <> The snapshot is missing set rows for {tournament.scenario.missingPoolNames.join(", ")} ({tournament.scenario.missingEntrantCount} entrants).</>}
+        </p>
+      </details>
       <div className="tp-meta">
         <span>Snapshot {snapshotDateLabel(tournament.snapshot.fetchedAt)}</span>
         <span>{tournament.snapshot.entrantCount.toLocaleString()} entrants</span>
@@ -482,6 +500,7 @@ export function TournamentPredictions() {
       </div>
 
       <BacktestComparison
+        backtest={backtest}
         evidenceModeId={evidenceMode.id}
         selectedModelId={model.id}
         onEvidenceModeChange={setEvidenceModeId}

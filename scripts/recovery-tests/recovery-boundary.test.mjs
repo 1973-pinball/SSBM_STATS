@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -17,9 +17,10 @@ const put = async (file, value) => {
 const get = async file => JSON.parse(await readFile(file, "utf8"));
 
 async function fixture(t, { firstSourceReplayFiles = 1 } = {}) {
-  const directory = await mkdtemp(path.join(tmpdir(), "ssbm-recovery-boundary-"));
+  const tempRoot = await realpath(tmpdir());
+  const directory = await mkdtemp(path.join(tempRoot, "ssbm-recovery-boundary-"));
   t.after(async () => {
-    assert.equal(path.dirname(path.resolve(directory)), path.resolve(tmpdir()));
+    assert.equal(path.dirname(directory), tempRoot);
     assert.ok(path.basename(directory).startsWith("ssbm-recovery-boundary-"));
     await rm(directory, { recursive: true, force: true });
   });

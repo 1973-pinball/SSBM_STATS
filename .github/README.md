@@ -4,7 +4,7 @@
 
 `liquipedia-refresh.yml` runs weekly or manually on `main`. It generates the
 snapshot from current `main`, builds it, and creates or updates one pull request
-from `automation/liquipedia-snapshot`. Only `src/lib/liquipedia/data.ts` is
+from `automation/liquipedia-snapshot`. Only `src/data/liquipedia-history.json` is
 committed. A failed build publishes nothing; an unchanged or rate-limited fetch
 leaves any existing update PR alone. The bot never merges or pushes to `main`.
 
