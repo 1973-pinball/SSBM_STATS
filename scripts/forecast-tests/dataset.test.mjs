@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeEvents } from '../lib/forecast/dataset.mjs';
+import { parrySet } from '../lib/forecast/parry-public.mjs';
 
 function entrant(id, playerId = id, tag = `Player ${id}`) {
   return { id, name: tag, participants: [{ id: id + 10000, gamerTag: tag, player: playerId == null ? null : { id: playerId } }] };
@@ -98,6 +99,31 @@ const setCases = [
   ['winner_score_mismatch', (s) => { s.slots[1].standing.stats.score.value = 2; }],
   ['self_match', (s) => { s.slots[1].entrant.id = 10; }],
 ];
+
+test('Parry outcomes use distinct source IDs and only verified links share a Start.gg player', () => {
+  const startgg = bundle();
+  const parry = bundle();
+  parry.provenance.source = 'parry.gg';
+  parry.entrants[0].participants[0].startggPlayerId = '10';
+  const match = { id: 50, state: 4, slots: [
+    { slot: 1, seedId: 'b', placement: 1, state: 2, score: 1 },
+    { slot: 0, seedId: 'a', placement: 0, state: 2, score: 3 },
+  ] };
+  const seeded = new Map([['a', { id: 10 }], ['b', { id: 20 }]]);
+  parry.sets = [parrySet(match, { id: 7 }, seeded)];
+  const { sets, players, aliases } = normalizeEvents([startgg, parry]);
+  const row = sets.find(({ id }) => id === 'parrygg:set:50');
+  assert.equal(row.eligible, true);
+  assert.equal(row.eventId, 'parrygg:event:1');
+  assert.equal(row.winnerPlayerId, 'startgg:player:10');
+  assert.deepEqual(row.playerIds, ['startgg:player:10', 'parrygg:player:20']);
+  assert.deepEqual(players.find(({ id }) => id === 'startgg:player:10').eventIds, ['parrygg:event:1', 'startgg:event:1']);
+  assert.equal(aliases.filter(({ tag }) => tag === 'Player 20').length, 2);
+
+  match.slots[0].state = 3;
+  parry.sets = [parrySet(match, { id: 7 }, seeded)];
+  assert.ok(normalizeEvents([parry]).sets[0].exclusionReasons.includes('dq'));
+});
 
 test('multiple registrations for one player stay distinct, are flagged, and do not blanket-exclude valid sets', () => {
   const input = bundle();

@@ -31,6 +31,15 @@ const BLITZ_PHASED_ROUTE = "blitz-box-2026-published-phased-top32-top8-v2";
 const blitzBox = catalog.tournaments.find((item) => item.id === BLITZ_ID);
 const originalBlitzBox = catalog.tournaments.find((item) => item.id === BLITZ_ID && item.snapshot.fetchedAt.startsWith("2026-12-09"));
 
+test("December 12 Blitz Box forecast uses the reviewed history including Tipped Off 17 and Port Priority DX", () => {
+  const manifest = JSON.parse(readFileSync(new URL("../data/blitz-box-2026-12-12.json", import.meta.url), "utf8"));
+  const forecast = catalog.tournaments.find((item) => item.id === manifest.id && item.snapshot.fetchedAt === manifest.snapshot.fetchedAt);
+  assert.equal(forecast.training.datasetSha256, manifest.expectedDatasetSha256);
+  assert.equal(forecast.training.events, 95);
+  assert.equal(forecast.training.sets, 86027);
+  assert.equal(forecast.training.throughDate, "2026-11-16");
+});
+
 test("site generation rejects modified evaluation scores or predictions", () => {
   const datasetSha256 = "d".repeat(64);
   const comparison = { sourceDatasetSha256: datasetSha256, scores: { brier: 0.2 } };

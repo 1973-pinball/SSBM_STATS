@@ -17,7 +17,7 @@ export const TOURNAMENT_PREDICTIONS = {
         "state": "REGISTRATION_OPEN",
         "entrantCount": 142
       },
-      "sourceSha256": "192ffa7924f814d225a8fc90ef0939bfd36a794985f3fcab8923f153973292c0",
+      "sourceSha256": "4d6f4379004d26d954a0341a66f4b4fe004309539456df7498d5abddb65ea81e",
       "scenario": {
         "kind": "seed-projected-top-16",
         "label": "Top-16 seed survival scenario",
@@ -27,11 +27,11 @@ export const TOURNAMENT_PREDICTIONS = {
         "missingEntrantCount": 0
       },
       "training": {
-        "events": 84,
-        "sets": 77270,
-        "throughDate": "2025-12-07",
-        "datasetSha256": "fbc3729fa9b44448bb3c428a83973c4e3887cfd5233dde49919a07d7fe8fa441",
-        "evaluationRunHash": "a3a0b367074490539294573a5f8c2c431c55dd0277670259e6714cdc875ca9ba"
+        "events": 95,
+        "sets": 86027,
+        "throughDate": "2026-11-16",
+        "datasetSha256": "dbc94325593f3ce958a5f5f94dfec1a4e173bf67acfbb5c867cb8e4bcecd8607",
+        "evaluationRunHash": "e275dfbb83c3a6fab53e5a091d6fa10b7cb629b2182ae4a652cc2e9c812d5725"
       },
       "defaultModelId": "regularized-bt-recent-form",
       "players": [
@@ -101,7 +101,7 @@ export const TOURNAMENT_PREDICTIONS = {
           "seed": 13
         },
         {
-          "id": "parrygg:player:dial-m",
+          "id": "startgg:player:2734252",
           "name": "Dial M",
           "seed": 14
         },
@@ -124,14 +124,14 @@ export const TOURNAMENT_PREDICTIONS = {
           "explanation": "Uses categorical player IDs, initial seeds, and pre-event recent form. Historical seed value is shown only in the separate seed sensitivity; character is not included and optimizer reliability still needs work.",
           "recommended": true,
           "heldOut": {
-            "predictions": 74891,
-            "events": 83,
-            "brier": 0.1576,
-            "logLoss": 0.475316
+            "predictions": 83648,
+            "events": 94,
+            "brier": 0.154099,
+            "logLoss": 0.466374
           },
           "fit": {
             "converged": true,
-            "iterations": 59
+            "iterations": 58
           },
           "championId": "startgg:player:6126",
           "top8PlayerIds": [
@@ -141,7 +141,7 @@ export const TOURNAMENT_PREDICTIONS = {
             "startgg:player:5080",
             "startgg:player:147424",
             "startgg:player:6544",
-            "startgg:player:15990",
+            "startgg:player:2078335",
             "startgg:player:4107"
           ],
           "matches": [
@@ -156,8 +156,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:12293"
               ],
               "probabilities": [
-                0.99322,
-                0.00678
+                0.995542,
+                0.004458
               ],
               "predictedWinnerId": "startgg:player:6126",
               "decision": "model",
@@ -174,8 +174,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:2078335"
               ],
               "probabilities": [
-                0.786882,
-                0.213118
+                0.51384,
+                0.48616
               ],
               "predictedWinnerId": "startgg:player:4107",
               "decision": "model",
@@ -192,8 +192,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:2785736"
               ],
               "probabilities": [
-                0.906335,
-                0.093665
+                0.847405,
+                0.152595
               ],
               "predictedWinnerId": "startgg:player:5080",
               "decision": "model",
@@ -210,8 +210,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:16342"
               ],
               "probabilities": [
-                0.627788,
-                0.372212
+                0.7771,
+                0.2229
               ],
               "predictedWinnerId": "startgg:player:147424",
               "decision": "model",
@@ -228,8 +228,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:26750"
               ],
               "probabilities": [
-                0.969646,
-                0.030354
+                0.972596,
+                0.027404
               ],
               "predictedWinnerId": "startgg:player:1004",
               "decision": "model",
@@ -246,8 +246,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:15990"
               ],
               "probabilities": [
-                0.432102,
-                0.567898
+                0.487133,
+                0.512867
               ],
               "predictedWinnerId": "startgg:player:15990",
               "decision": "model",
@@ -261,11 +261,11 @@ export const TOURNAMENT_PREDICTIONS = {
               "round": "top32-winners-opening",
               "playerIds": [
                 "startgg:player:1028",
-                "parrygg:player:dial-m"
+                "startgg:player:2734252"
               ],
               "probabilities": [
-                0.985153,
-                0.014847
+                0.932159,
+                0.067841
               ],
               "predictedWinnerId": "startgg:player:1028",
               "decision": "model",
@@ -282,8 +282,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:266892"
               ],
               "probabilities": [
-                0.702692,
-                0.297308
+                0.615162,
+                0.384838
               ],
               "predictedWinnerId": "startgg:player:6544",
               "decision": "model",
@@ -300,8 +300,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:4107"
               ],
               "probabilities": [
-                0.972719,
-                0.027281
+                0.967914,
+                0.032086
               ],
               "predictedWinnerId": "startgg:player:6126",
               "decision": "model",
@@ -318,8 +318,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:147424"
               ],
               "probabilities": [
-                0.656593,
-                0.343407
+                0.57046,
+                0.42954
               ],
               "predictedWinnerId": "startgg:player:5080",
               "decision": "model",
@@ -336,8 +336,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:15990"
               ],
               "probabilities": [
-                0.932456,
-                0.067544
+                0.9366,
+                0.0634
               ],
               "predictedWinnerId": "startgg:player:1004",
               "decision": "model",
@@ -354,8 +354,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:6544"
               ],
               "probabilities": [
-                0.827441,
-                0.172559
+                0.829083,
+                0.170917
               ],
               "predictedWinnerId": "startgg:player:1028",
               "decision": "model",
@@ -372,8 +372,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:2785736"
               ],
               "probabilities": [
-                0.750034,
-                0.249966
+                0.54533,
+                0.45467
               ],
               "predictedWinnerId": "startgg:player:16342",
               "decision": "model",
@@ -390,8 +390,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:12293"
               ],
               "probabilities": [
-                0.526702,
-                0.473298
+                0.875064,
+                0.124936
               ],
               "predictedWinnerId": "startgg:player:2078335",
               "decision": "model",
@@ -405,11 +405,11 @@ export const TOURNAMENT_PREDICTIONS = {
               "round": "lower-initial",
               "playerIds": [
                 "startgg:player:266892",
-                "parrygg:player:dial-m"
+                "startgg:player:2734252"
               ],
               "probabilities": [
-                0.854113,
-                0.145887
+                0.639256,
+                0.360744
               ],
               "predictedWinnerId": "startgg:player:266892",
               "decision": "model",
@@ -426,8 +426,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:26750"
               ],
               "probabilities": [
-                0.637768,
-                0.362232
+                0.695297,
+                0.304703
               ],
               "predictedWinnerId": "startgg:player:282096",
               "decision": "model",
@@ -444,8 +444,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:16342"
               ],
               "probabilities": [
-                0.593527,
-                0.406473
+                0.650518,
+                0.349482
               ],
               "predictedWinnerId": "startgg:player:6544",
               "decision": "model",
@@ -462,10 +462,10 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:2078335"
               ],
               "probabilities": [
-                0.769566,
-                0.230434
+                0.442988,
+                0.557012
               ],
-              "predictedWinnerId": "startgg:player:15990",
+              "predictedWinnerId": "startgg:player:2078335",
               "decision": "model",
               "isReset": false
             },
@@ -480,8 +480,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:266892"
               ],
               "probabilities": [
-                0.731908,
-                0.268092
+                0.74962,
+                0.25038
               ],
               "predictedWinnerId": "startgg:player:147424",
               "decision": "model",
@@ -498,8 +498,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:282096"
               ],
               "probabilities": [
-                0.59234,
-                0.40766
+                0.583193,
+                0.416807
               ],
               "predictedWinnerId": "startgg:player:4107",
               "decision": "model",
@@ -516,8 +516,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:5080"
               ],
               "probabilities": [
-                0.928989,
-                0.071011
+                0.919611,
+                0.080389
               ],
               "predictedWinnerId": "startgg:player:6126",
               "decision": "model",
@@ -534,8 +534,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:1028"
               ],
               "probabilities": [
-                0.678471,
-                0.321529
+                0.683697,
+                0.316303
               ],
               "predictedWinnerId": "startgg:player:1004",
               "decision": "model",
@@ -552,8 +552,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:147424"
               ],
               "probabilities": [
-                0.412293,
-                0.587707
+                0.334937,
+                0.665063
               ],
               "predictedWinnerId": "startgg:player:147424",
               "decision": "model",
@@ -566,12 +566,12 @@ export const TOURNAMENT_PREDICTIONS = {
               "bracket": "lower",
               "round": "lower-round-1",
               "playerIds": [
-                "startgg:player:15990",
+                "startgg:player:2078335",
                 "startgg:player:6544"
               ],
               "probabilities": [
-                0.422947,
-                0.577053
+                0.471584,
+                0.528416
               ],
               "predictedWinnerId": "startgg:player:6544",
               "decision": "model",
@@ -588,8 +588,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:147424"
               ],
               "probabilities": [
-                0.805875,
-                0.194125
+                0.721441,
+                0.278559
               ],
               "predictedWinnerId": "startgg:player:1028",
               "decision": "model",
@@ -606,8 +606,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:6544"
               ],
               "probabilities": [
-                0.688329,
-                0.311671
+                0.713257,
+                0.286743
               ],
               "predictedWinnerId": "startgg:player:5080",
               "decision": "model",
@@ -624,8 +624,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:5080"
               ],
               "probabilities": [
-                0.684661,
-                0.315339
+                0.661031,
+                0.338969
               ],
               "predictedWinnerId": "startgg:player:1028",
               "decision": "model",
@@ -642,8 +642,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:1004"
               ],
               "probabilities": [
-                0.740626,
-                0.259374
+                0.730737,
+                0.269263
               ],
               "predictedWinnerId": "startgg:player:6126",
               "decision": "model",
@@ -660,8 +660,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:1028"
               ],
               "probabilities": [
-                0.678471,
-                0.321529
+                0.683697,
+                0.316303
               ],
               "predictedWinnerId": "startgg:player:1004",
               "decision": "model",
@@ -678,8 +678,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:1004"
               ],
               "probabilities": [
-                0.740626,
-                0.259374
+                0.730737,
+                0.269263
               ],
               "predictedWinnerId": "startgg:player:6126",
               "decision": "model",
@@ -717,7 +717,7 @@ export const TOURNAMENT_PREDICTIONS = {
             },
             {
               "placement": 7,
-              "playerId": "startgg:player:15990"
+              "playerId": "startgg:player:2078335"
             },
             {
               "placement": 9,
@@ -725,7 +725,7 @@ export const TOURNAMENT_PREDICTIONS = {
             },
             {
               "placement": 9,
-              "playerId": "startgg:player:2078335"
+              "playerId": "startgg:player:15990"
             },
             {
               "placement": 9,
@@ -741,7 +741,7 @@ export const TOURNAMENT_PREDICTIONS = {
             },
             {
               "placement": 13,
-              "playerId": "parrygg:player:dial-m"
+              "playerId": "startgg:player:2734252"
             },
             {
               "placement": 13,
@@ -760,10 +760,10 @@ export const TOURNAMENT_PREDICTIONS = {
           "explanation": "Always favors the better initial seed at one training-calibrated rate. It ignores player history, recent form, and character.",
           "recommended": false,
           "heldOut": {
-            "predictions": 74891,
-            "events": 83,
-            "brier": 0.180883,
-            "logLoss": 0.546964
+            "predictions": 83648,
+            "events": 94,
+            "brier": 0.176999,
+            "logLoss": 0.538296
           },
           "championId": "startgg:player:6126",
           "top8PlayerIds": [
@@ -788,8 +788,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:12293"
               ],
               "probabilities": [
-                0.775103,
-                0.224897
+                0.781181,
+                0.218819
               ],
               "predictedWinnerId": "startgg:player:6126",
               "decision": "model",
@@ -806,8 +806,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:2078335"
               ],
               "probabilities": [
-                0.775103,
-                0.224897
+                0.781181,
+                0.218819
               ],
               "predictedWinnerId": "startgg:player:4107",
               "decision": "model",
@@ -824,8 +824,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:2785736"
               ],
               "probabilities": [
-                0.775103,
-                0.224897
+                0.781181,
+                0.218819
               ],
               "predictedWinnerId": "startgg:player:5080",
               "decision": "model",
@@ -842,8 +842,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:16342"
               ],
               "probabilities": [
-                0.775103,
-                0.224897
+                0.781181,
+                0.218819
               ],
               "predictedWinnerId": "startgg:player:147424",
               "decision": "model",
@@ -860,8 +860,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:26750"
               ],
               "probabilities": [
-                0.775103,
-                0.224897
+                0.781181,
+                0.218819
               ],
               "predictedWinnerId": "startgg:player:1004",
               "decision": "model",
@@ -878,8 +878,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:15990"
               ],
               "probabilities": [
-                0.775103,
-                0.224897
+                0.781181,
+                0.218819
               ],
               "predictedWinnerId": "startgg:player:282096",
               "decision": "model",
@@ -893,11 +893,11 @@ export const TOURNAMENT_PREDICTIONS = {
               "round": "top32-winners-opening",
               "playerIds": [
                 "startgg:player:1028",
-                "parrygg:player:dial-m"
+                "startgg:player:2734252"
               ],
               "probabilities": [
-                0.775103,
-                0.224897
+                0.781181,
+                0.218819
               ],
               "predictedWinnerId": "startgg:player:1028",
               "decision": "model",
@@ -914,8 +914,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:266892"
               ],
               "probabilities": [
-                0.775103,
-                0.224897
+                0.781181,
+                0.218819
               ],
               "predictedWinnerId": "startgg:player:6544",
               "decision": "model",
@@ -932,8 +932,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:4107"
               ],
               "probabilities": [
-                0.775103,
-                0.224897
+                0.781181,
+                0.218819
               ],
               "predictedWinnerId": "startgg:player:6126",
               "decision": "model",
@@ -950,8 +950,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:147424"
               ],
               "probabilities": [
-                0.775103,
-                0.224897
+                0.781181,
+                0.218819
               ],
               "predictedWinnerId": "startgg:player:5080",
               "decision": "model",
@@ -968,8 +968,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:282096"
               ],
               "probabilities": [
-                0.775103,
-                0.224897
+                0.781181,
+                0.218819
               ],
               "predictedWinnerId": "startgg:player:1004",
               "decision": "model",
@@ -986,8 +986,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:6544"
               ],
               "probabilities": [
-                0.775103,
-                0.224897
+                0.781181,
+                0.218819
               ],
               "predictedWinnerId": "startgg:player:1028",
               "decision": "model",
@@ -1004,8 +1004,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:2785736"
               ],
               "probabilities": [
-                0.775103,
-                0.224897
+                0.781181,
+                0.218819
               ],
               "predictedWinnerId": "startgg:player:16342",
               "decision": "model",
@@ -1022,8 +1022,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:12293"
               ],
               "probabilities": [
-                0.775103,
-                0.224897
+                0.781181,
+                0.218819
               ],
               "predictedWinnerId": "startgg:player:2078335",
               "decision": "model",
@@ -1037,11 +1037,11 @@ export const TOURNAMENT_PREDICTIONS = {
               "round": "lower-initial",
               "playerIds": [
                 "startgg:player:266892",
-                "parrygg:player:dial-m"
+                "startgg:player:2734252"
               ],
               "probabilities": [
-                0.775103,
-                0.224897
+                0.781181,
+                0.218819
               ],
               "predictedWinnerId": "startgg:player:266892",
               "decision": "model",
@@ -1058,8 +1058,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:26750"
               ],
               "probabilities": [
-                0.775103,
-                0.224897
+                0.781181,
+                0.218819
               ],
               "predictedWinnerId": "startgg:player:15990",
               "decision": "model",
@@ -1076,8 +1076,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:16342"
               ],
               "probabilities": [
-                0.775103,
-                0.224897
+                0.781181,
+                0.218819
               ],
               "predictedWinnerId": "startgg:player:6544",
               "decision": "model",
@@ -1094,8 +1094,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:2078335"
               ],
               "probabilities": [
-                0.775103,
-                0.224897
+                0.781181,
+                0.218819
               ],
               "predictedWinnerId": "startgg:player:282096",
               "decision": "model",
@@ -1112,8 +1112,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:266892"
               ],
               "probabilities": [
-                0.775103,
-                0.224897
+                0.781181,
+                0.218819
               ],
               "predictedWinnerId": "startgg:player:147424",
               "decision": "model",
@@ -1130,8 +1130,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:15990"
               ],
               "probabilities": [
-                0.775103,
-                0.224897
+                0.781181,
+                0.218819
               ],
               "predictedWinnerId": "startgg:player:4107",
               "decision": "model",
@@ -1148,8 +1148,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:5080"
               ],
               "probabilities": [
-                0.775103,
-                0.224897
+                0.781181,
+                0.218819
               ],
               "predictedWinnerId": "startgg:player:6126",
               "decision": "model",
@@ -1166,8 +1166,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:1028"
               ],
               "probabilities": [
-                0.775103,
-                0.224897
+                0.781181,
+                0.218819
               ],
               "predictedWinnerId": "startgg:player:1004",
               "decision": "model",
@@ -1184,8 +1184,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:147424"
               ],
               "probabilities": [
-                0.224897,
-                0.775103
+                0.218819,
+                0.781181
               ],
               "predictedWinnerId": "startgg:player:147424",
               "decision": "model",
@@ -1202,8 +1202,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:6544"
               ],
               "probabilities": [
-                0.224897,
-                0.775103
+                0.218819,
+                0.781181
               ],
               "predictedWinnerId": "startgg:player:6544",
               "decision": "model",
@@ -1220,8 +1220,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:147424"
               ],
               "probabilities": [
-                0.775103,
-                0.224897
+                0.781181,
+                0.218819
               ],
               "predictedWinnerId": "startgg:player:1028",
               "decision": "model",
@@ -1238,8 +1238,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:6544"
               ],
               "probabilities": [
-                0.775103,
-                0.224897
+                0.781181,
+                0.218819
               ],
               "predictedWinnerId": "startgg:player:5080",
               "decision": "model",
@@ -1256,8 +1256,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:5080"
               ],
               "probabilities": [
-                0.775103,
-                0.224897
+                0.781181,
+                0.218819
               ],
               "predictedWinnerId": "startgg:player:1028",
               "decision": "model",
@@ -1274,8 +1274,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:1004"
               ],
               "probabilities": [
-                0.775103,
-                0.224897
+                0.781181,
+                0.218819
               ],
               "predictedWinnerId": "startgg:player:6126",
               "decision": "model",
@@ -1292,8 +1292,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:1028"
               ],
               "probabilities": [
-                0.775103,
-                0.224897
+                0.781181,
+                0.218819
               ],
               "predictedWinnerId": "startgg:player:1004",
               "decision": "model",
@@ -1310,8 +1310,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:1004"
               ],
               "probabilities": [
-                0.775103,
-                0.224897
+                0.781181,
+                0.218819
               ],
               "predictedWinnerId": "startgg:player:6126",
               "decision": "model",
@@ -1373,7 +1373,7 @@ export const TOURNAMENT_PREDICTIONS = {
             },
             {
               "placement": 13,
-              "playerId": "parrygg:player:dial-m"
+              "playerId": "startgg:player:2734252"
             },
             {
               "placement": 13,
@@ -1392,10 +1392,10 @@ export const TOURNAMENT_PREDICTIONS = {
           "explanation": "Rates players with both estimated strength and rating uncertainty, updating once per event. Unseen players begin at the shared default.",
           "recommended": false,
           "heldOut": {
-            "predictions": 74891,
-            "events": 83,
-            "brier": 0.189061,
-            "logLoss": 0.55611
+            "predictions": 83648,
+            "events": 94,
+            "brier": 0.185889,
+            "logLoss": 0.54851
           },
           "championId": "startgg:player:6126",
           "top8PlayerIds": [
@@ -1403,8 +1403,8 @@ export const TOURNAMENT_PREDICTIONS = {
             "startgg:player:1004",
             "startgg:player:1028",
             "startgg:player:5080",
-            "startgg:player:16342",
             "startgg:player:147424",
+            "startgg:player:16342",
             "startgg:player:15990",
             "startgg:player:282096"
           ],
@@ -1420,8 +1420,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:12293"
               ],
               "probabilities": [
-                0.945955,
-                0.054045
+                0.945678,
+                0.054322
               ],
               "predictedWinnerId": "startgg:player:6126",
               "decision": "model",
@@ -1438,8 +1438,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:2078335"
               ],
               "probabilities": [
-                0.816531,
-                0.183469
+                0.577846,
+                0.422154
               ],
               "predictedWinnerId": "startgg:player:4107",
               "decision": "model",
@@ -1456,8 +1456,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:2785736"
               ],
               "probabilities": [
-                0.739237,
-                0.260763
+                0.708632,
+                0.291368
               ],
               "predictedWinnerId": "startgg:player:5080",
               "decision": "model",
@@ -1474,10 +1474,10 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:16342"
               ],
               "probabilities": [
-                0.385094,
-                0.614906
+                0.524951,
+                0.475049
               ],
-              "predictedWinnerId": "startgg:player:16342",
+              "predictedWinnerId": "startgg:player:147424",
               "decision": "model",
               "isReset": false
             },
@@ -1492,8 +1492,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:26750"
               ],
               "probabilities": [
-                0.745575,
-                0.254425
+                0.778717,
+                0.221283
               ],
               "predictedWinnerId": "startgg:player:1004",
               "decision": "model",
@@ -1510,8 +1510,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:15990"
               ],
               "probabilities": [
-                0.432176,
-                0.567824
+                0.432466,
+                0.567534
               ],
               "predictedWinnerId": "startgg:player:15990",
               "decision": "model",
@@ -1525,11 +1525,11 @@ export const TOURNAMENT_PREDICTIONS = {
               "round": "top32-winners-opening",
               "playerIds": [
                 "startgg:player:1028",
-                "parrygg:player:dial-m"
+                "startgg:player:2734252"
               ],
               "probabilities": [
-                0.925969,
-                0.074031
+                0.805584,
+                0.194416
               ],
               "predictedWinnerId": "startgg:player:1028",
               "decision": "model",
@@ -1546,8 +1546,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:266892"
               ],
               "probabilities": [
-                0.575179,
-                0.424821
+                0.556631,
+                0.443369
               ],
               "predictedWinnerId": "startgg:player:6544",
               "decision": "model",
@@ -1564,8 +1564,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:4107"
               ],
               "probabilities": [
-                0.897399,
-                0.102601
+                0.874612,
+                0.125388
               ],
               "predictedWinnerId": "startgg:player:6126",
               "decision": "model",
@@ -1579,11 +1579,11 @@ export const TOURNAMENT_PREDICTIONS = {
               "round": "winners-quarterfinal",
               "playerIds": [
                 "startgg:player:5080",
-                "startgg:player:16342"
+                "startgg:player:147424"
               ],
               "probabilities": [
-                0.550486,
-                0.449514
+                0.596214,
+                0.403786
               ],
               "predictedWinnerId": "startgg:player:5080",
               "decision": "model",
@@ -1600,8 +1600,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:15990"
               ],
               "probabilities": [
-                0.636332,
-                0.363668
+                0.685939,
+                0.314061
               ],
               "predictedWinnerId": "startgg:player:1004",
               "decision": "model",
@@ -1618,8 +1618,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:6544"
               ],
               "probabilities": [
-                0.635195,
-                0.364805
+                0.698366,
+                0.301634
               ],
               "predictedWinnerId": "startgg:player:1028",
               "decision": "model",
@@ -1632,14 +1632,14 @@ export const TOURNAMENT_PREDICTIONS = {
               "bracket": "lower",
               "round": "lower-initial",
               "playerIds": [
-                "startgg:player:147424",
+                "startgg:player:16342",
                 "startgg:player:2785736"
               ],
               "probabilities": [
-                0.595969,
-                0.404031
+                0.600031,
+                0.399969
               ],
-              "predictedWinnerId": "startgg:player:147424",
+              "predictedWinnerId": "startgg:player:16342",
               "decision": "model",
               "isReset": false
             },
@@ -1654,10 +1654,10 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:12293"
               ],
               "probabilities": [
-                0.302038,
-                0.697962
+                0.643924,
+                0.356076
               ],
-              "predictedWinnerId": "startgg:player:12293",
+              "predictedWinnerId": "startgg:player:2078335",
               "decision": "model",
               "isReset": false
             },
@@ -1669,11 +1669,11 @@ export const TOURNAMENT_PREDICTIONS = {
               "round": "lower-initial",
               "playerIds": [
                 "startgg:player:266892",
-                "parrygg:player:dial-m"
+                "startgg:player:2734252"
               ],
               "probabilities": [
-                0.873988,
-                0.126012
+                0.590759,
+                0.409241
               ],
               "predictedWinnerId": "startgg:player:266892",
               "decision": "model",
@@ -1690,8 +1690,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:26750"
               ],
               "probabilities": [
-                0.560078,
-                0.439922
+                0.549294,
+                0.450706
               ],
               "predictedWinnerId": "startgg:player:282096",
               "decision": "model",
@@ -1705,13 +1705,13 @@ export const TOURNAMENT_PREDICTIONS = {
               "round": "lower-round-2",
               "playerIds": [
                 "startgg:player:6544",
-                "startgg:player:147424"
+                "startgg:player:16342"
               ],
               "probabilities": [
-                0.483139,
-                0.516861
+                0.427378,
+                0.572622
               ],
-              "predictedWinnerId": "startgg:player:147424",
+              "predictedWinnerId": "startgg:player:16342",
               "decision": "model",
               "isReset": false
             },
@@ -1723,11 +1723,11 @@ export const TOURNAMENT_PREDICTIONS = {
               "round": "lower-round-2",
               "playerIds": [
                 "startgg:player:15990",
-                "startgg:player:12293"
+                "startgg:player:2078335"
               ],
               "probabilities": [
-                0.82752,
-                0.17248
+                0.723567,
+                0.276433
               ],
               "predictedWinnerId": "startgg:player:15990",
               "decision": "model",
@@ -1740,14 +1740,14 @@ export const TOURNAMENT_PREDICTIONS = {
               "bracket": "lower",
               "round": "lower-round-2",
               "playerIds": [
-                "startgg:player:16342",
+                "startgg:player:147424",
                 "startgg:player:266892"
               ],
               "probabilities": [
-                0.697744,
-                0.302256
+                0.649604,
+                0.350396
               ],
-              "predictedWinnerId": "startgg:player:16342",
+              "predictedWinnerId": "startgg:player:147424",
               "decision": "model",
               "isReset": false
             },
@@ -1762,8 +1762,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:282096"
               ],
               "probabilities": [
-                0.353594,
-                0.646406
+                0.402082,
+                0.597918
               ],
               "predictedWinnerId": "startgg:player:282096",
               "decision": "model",
@@ -1780,8 +1780,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:5080"
               ],
               "probabilities": [
-                0.768412,
-                0.231588
+                0.739994,
+                0.260006
               ],
               "predictedWinnerId": "startgg:player:6126",
               "decision": "model",
@@ -1798,8 +1798,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:1028"
               ],
               "probabilities": [
-                0.655811,
-                0.344189
+                0.62401,
+                0.37599
               ],
               "predictedWinnerId": "startgg:player:1004",
               "decision": "model",
@@ -1813,13 +1813,13 @@ export const TOURNAMENT_PREDICTIONS = {
               "round": "lower-round-1",
               "playerIds": [
                 "startgg:player:282096",
-                "startgg:player:16342"
+                "startgg:player:147424"
               ],
               "probabilities": [
-                0.457955,
-                0.542045
+                0.472272,
+                0.527728
               ],
-              "predictedWinnerId": "startgg:player:16342",
+              "predictedWinnerId": "startgg:player:147424",
               "decision": "model",
               "isReset": false
             },
@@ -1831,11 +1831,11 @@ export const TOURNAMENT_PREDICTIONS = {
               "round": "lower-round-1",
               "playerIds": [
                 "startgg:player:15990",
-                "startgg:player:147424"
+                "startgg:player:16342"
               ],
               "probabilities": [
-                0.638809,
-                0.361191
+                0.564875,
+                0.435125
               ],
               "predictedWinnerId": "startgg:player:15990",
               "decision": "model",
@@ -1849,11 +1849,11 @@ export const TOURNAMENT_PREDICTIONS = {
               "round": "lower-quarterfinal",
               "playerIds": [
                 "startgg:player:1028",
-                "startgg:player:16342"
+                "startgg:player:147424"
               ],
               "probabilities": [
-                0.505677,
-                0.494323
+                0.610109,
+                0.389891
               ],
               "predictedWinnerId": "startgg:player:1028",
               "decision": "model",
@@ -1870,8 +1870,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:15990"
               ],
               "probabilities": [
-                0.523913,
-                0.476087
+                0.555461,
+                0.444539
               ],
               "predictedWinnerId": "startgg:player:5080",
               "decision": "model",
@@ -1888,10 +1888,10 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:5080"
               ],
               "probabilities": [
-                0.455311,
-                0.544689
+                0.514481,
+                0.485519
               ],
-              "predictedWinnerId": "startgg:player:5080",
+              "predictedWinnerId": "startgg:player:1028",
               "decision": "model",
               "isReset": false
             },
@@ -1906,8 +1906,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:1004"
               ],
               "probabilities": [
-                0.675606,
-                0.324394
+                0.618461,
+                0.381539
               ],
               "predictedWinnerId": "startgg:player:6126",
               "decision": "model",
@@ -1921,11 +1921,11 @@ export const TOURNAMENT_PREDICTIONS = {
               "round": "lower-final",
               "playerIds": [
                 "startgg:player:1004",
-                "startgg:player:5080"
+                "startgg:player:1028"
               ],
               "probabilities": [
-                0.61462,
-                0.38538
+                0.62401,
+                0.37599
               ],
               "predictedWinnerId": "startgg:player:1004",
               "decision": "model",
@@ -1942,8 +1942,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:1004"
               ],
               "probabilities": [
-                0.675606,
-                0.324394
+                0.618461,
+                0.381539
               ],
               "predictedWinnerId": "startgg:player:6126",
               "decision": "model",
@@ -1961,27 +1961,27 @@ export const TOURNAMENT_PREDICTIONS = {
             },
             {
               "placement": 3,
-              "playerId": "startgg:player:5080"
+              "playerId": "startgg:player:1028"
             },
             {
               "placement": 4,
-              "playerId": "startgg:player:1028"
+              "playerId": "startgg:player:5080"
+            },
+            {
+              "placement": 5,
+              "playerId": "startgg:player:147424"
             },
             {
               "placement": 5,
               "playerId": "startgg:player:15990"
             },
             {
-              "placement": 5,
-              "playerId": "startgg:player:16342"
-            },
-            {
-              "placement": 7,
-              "playerId": "startgg:player:147424"
-            },
-            {
               "placement": 7,
               "playerId": "startgg:player:282096"
+            },
+            {
+              "placement": 7,
+              "playerId": "startgg:player:16342"
             },
             {
               "placement": 9,
@@ -1993,15 +1993,11 @@ export const TOURNAMENT_PREDICTIONS = {
             },
             {
               "placement": 9,
-              "playerId": "startgg:player:266892"
+              "playerId": "startgg:player:2078335"
             },
             {
               "placement": 9,
-              "playerId": "startgg:player:12293"
-            },
-            {
-              "placement": 13,
-              "playerId": "startgg:player:2078335"
+              "playerId": "startgg:player:266892"
             },
             {
               "placement": 13,
@@ -2009,11 +2005,15 @@ export const TOURNAMENT_PREDICTIONS = {
             },
             {
               "placement": 13,
-              "playerId": "parrygg:player:dial-m"
+              "playerId": "startgg:player:2734252"
             },
             {
               "placement": 13,
               "playerId": "startgg:player:26750"
+            },
+            {
+              "placement": 13,
+              "playerId": "startgg:player:12293"
             }
           ]
         },
@@ -2024,10 +2024,10 @@ export const TOURNAMENT_PREDICTIONS = {
           "explanation": "Builds player ratings from prior sets, downweights older events, and updates every event as one batch.",
           "recommended": false,
           "heldOut": {
-            "predictions": 74891,
-            "events": 83,
-            "brier": 0.207938,
-            "logLoss": 0.601858
+            "predictions": 83648,
+            "events": 94,
+            "brier": 0.205968,
+            "logLoss": 0.59749
           },
           "championId": "startgg:player:6126",
           "top8PlayerIds": [
@@ -2035,641 +2035,9 @@ export const TOURNAMENT_PREDICTIONS = {
             "startgg:player:1004",
             "startgg:player:1028",
             "startgg:player:5080",
-            "startgg:player:16342",
+            "startgg:player:147424",
             "startgg:player:6544",
-            "startgg:player:15990",
-            "startgg:player:26750"
-          ],
-          "matches": [
-            {
-              "id": "TOP32-A",
-              "label": "Top 32 winners A",
-              "phase": "top16",
-              "bracket": "upper",
-              "round": "top32-winners-opening",
-              "playerIds": [
-                "startgg:player:6126",
-                "startgg:player:12293"
-              ],
-              "probabilities": [
-                0.93553,
-                0.06447
-              ],
-              "predictedWinnerId": "startgg:player:6126",
-              "decision": "model",
-              "isReset": false
-            },
-            {
-              "id": "TOP32-B",
-              "label": "Top 32 winners B",
-              "phase": "top16",
-              "bracket": "upper",
-              "round": "top32-winners-opening",
-              "playerIds": [
-                "startgg:player:4107",
-                "startgg:player:2078335"
-              ],
-              "probabilities": [
-                0.821478,
-                0.178522
-              ],
-              "predictedWinnerId": "startgg:player:4107",
-              "decision": "model",
-              "isReset": false
-            },
-            {
-              "id": "TOP32-C",
-              "label": "Top 32 winners C",
-              "phase": "top16",
-              "bracket": "upper",
-              "round": "top32-winners-opening",
-              "playerIds": [
-                "startgg:player:5080",
-                "startgg:player:2785736"
-              ],
-              "probabilities": [
-                0.831136,
-                0.168864
-              ],
-              "predictedWinnerId": "startgg:player:5080",
-              "decision": "model",
-              "isReset": false
-            },
-            {
-              "id": "TOP32-D",
-              "label": "Top 32 winners D",
-              "phase": "top16",
-              "bracket": "upper",
-              "round": "top32-winners-opening",
-              "playerIds": [
-                "startgg:player:147424",
-                "startgg:player:16342"
-              ],
-              "probabilities": [
-                0.362297,
-                0.637703
-              ],
-              "predictedWinnerId": "startgg:player:16342",
-              "decision": "model",
-              "isReset": false
-            },
-            {
-              "id": "TOP32-E",
-              "label": "Top 32 winners E",
-              "phase": "top16",
-              "bracket": "upper",
-              "round": "top32-winners-opening",
-              "playerIds": [
-                "startgg:player:1004",
-                "startgg:player:26750"
-              ],
-              "probabilities": [
-                0.767374,
-                0.232626
-              ],
-              "predictedWinnerId": "startgg:player:1004",
-              "decision": "model",
-              "isReset": false
-            },
-            {
-              "id": "TOP32-F",
-              "label": "Top 32 winners F",
-              "phase": "top16",
-              "bracket": "upper",
-              "round": "top32-winners-opening",
-              "playerIds": [
-                "startgg:player:282096",
-                "startgg:player:15990"
-              ],
-              "probabilities": [
-                0.469725,
-                0.530275
-              ],
-              "predictedWinnerId": "startgg:player:15990",
-              "decision": "model",
-              "isReset": false
-            },
-            {
-              "id": "TOP32-G",
-              "label": "Top 32 winners G",
-              "phase": "top16",
-              "bracket": "upper",
-              "round": "top32-winners-opening",
-              "playerIds": [
-                "startgg:player:1028",
-                "parrygg:player:dial-m"
-              ],
-              "probabilities": [
-                0.898888,
-                0.101112
-              ],
-              "predictedWinnerId": "startgg:player:1028",
-              "decision": "model",
-              "isReset": false
-            },
-            {
-              "id": "TOP32-H",
-              "label": "Top 32 winners H",
-              "phase": "top16",
-              "bracket": "upper",
-              "round": "top32-winners-opening",
-              "playerIds": [
-                "startgg:player:6544",
-                "startgg:player:266892"
-              ],
-              "probabilities": [
-                0.604732,
-                0.395268
-              ],
-              "predictedWinnerId": "startgg:player:6544",
-              "decision": "model",
-              "isReset": false
-            },
-            {
-              "id": "A",
-              "label": "Winners quarterfinal I",
-              "phase": "top16",
-              "bracket": "upper",
-              "round": "winners-quarterfinal",
-              "playerIds": [
-                "startgg:player:6126",
-                "startgg:player:4107"
-              ],
-              "probabilities": [
-                0.889837,
-                0.110163
-              ],
-              "predictedWinnerId": "startgg:player:6126",
-              "decision": "model",
-              "isReset": false
-            },
-            {
-              "id": "B",
-              "label": "Winners quarterfinal J",
-              "phase": "top16",
-              "bracket": "upper",
-              "round": "winners-quarterfinal",
-              "playerIds": [
-                "startgg:player:5080",
-                "startgg:player:16342"
-              ],
-              "probabilities": [
-                0.549603,
-                0.450397
-              ],
-              "predictedWinnerId": "startgg:player:5080",
-              "decision": "model",
-              "isReset": false
-            },
-            {
-              "id": "C",
-              "label": "Winners quarterfinal K",
-              "phase": "top16",
-              "bracket": "upper",
-              "round": "winners-quarterfinal",
-              "playerIds": [
-                "startgg:player:1004",
-                "startgg:player:15990"
-              ],
-              "probabilities": [
-                0.745337,
-                0.254663
-              ],
-              "predictedWinnerId": "startgg:player:1004",
-              "decision": "model",
-              "isReset": false
-            },
-            {
-              "id": "D",
-              "label": "Winners quarterfinal L",
-              "phase": "top16",
-              "bracket": "upper",
-              "round": "winners-quarterfinal",
-              "playerIds": [
-                "startgg:player:1028",
-                "startgg:player:6544"
-              ],
-              "probabilities": [
-                0.606238,
-                0.393762
-              ],
-              "predictedWinnerId": "startgg:player:1028",
-              "decision": "model",
-              "isReset": false
-            },
-            {
-              "id": "J",
-              "label": "Top 32 lower AJ",
-              "phase": "top16",
-              "bracket": "lower",
-              "round": "lower-initial",
-              "playerIds": [
-                "startgg:player:147424",
-                "startgg:player:2785736"
-              ],
-              "probabilities": [
-                0.69619,
-                0.30381
-              ],
-              "predictedWinnerId": "startgg:player:147424",
-              "decision": "model",
-              "isReset": false
-            },
-            {
-              "id": "K",
-              "label": "Top 32 lower AK",
-              "phase": "top16",
-              "bracket": "lower",
-              "round": "lower-initial",
-              "playerIds": [
-                "startgg:player:2078335",
-                "startgg:player:12293"
-              ],
-              "probabilities": [
-                0.28079,
-                0.71921
-              ],
-              "predictedWinnerId": "startgg:player:12293",
-              "decision": "model",
-              "isReset": false
-            },
-            {
-              "id": "L",
-              "label": "Top 32 lower AH",
-              "phase": "top16",
-              "bracket": "lower",
-              "round": "lower-initial",
-              "playerIds": [
-                "startgg:player:266892",
-                "parrygg:player:dial-m"
-              ],
-              "probabilities": [
-                0.790539,
-                0.209461
-              ],
-              "predictedWinnerId": "startgg:player:266892",
-              "decision": "model",
-              "isReset": false
-            },
-            {
-              "id": "M",
-              "label": "Top 32 lower AI",
-              "phase": "top16",
-              "bracket": "lower",
-              "round": "lower-initial",
-              "playerIds": [
-                "startgg:player:282096",
-                "startgg:player:26750"
-              ],
-              "probabilities": [
-                0.4996,
-                0.5004
-              ],
-              "predictedWinnerId": "startgg:player:26750",
-              "decision": "model",
-              "isReset": false
-            },
-            {
-              "id": "N",
-              "label": "Top 32 lower qualifier AN",
-              "phase": "top16",
-              "bracket": "lower",
-              "round": "lower-round-2",
-              "playerIds": [
-                "startgg:player:6544",
-                "startgg:player:147424"
-              ],
-              "probabilities": [
-                0.522448,
-                0.477552
-              ],
-              "predictedWinnerId": "startgg:player:6544",
-              "decision": "model",
-              "isReset": false
-            },
-            {
-              "id": "O",
-              "label": "Top 32 lower qualifier AO",
-              "phase": "top16",
-              "bracket": "lower",
-              "round": "lower-round-2",
-              "playerIds": [
-                "startgg:player:15990",
-                "startgg:player:12293"
-              ],
-              "probabilities": [
-                0.697643,
-                0.302357
-              ],
-              "predictedWinnerId": "startgg:player:15990",
-              "decision": "model",
-              "isReset": false
-            },
-            {
-              "id": "P",
-              "label": "Top 32 lower qualifier AL",
-              "phase": "top16",
-              "bracket": "lower",
-              "round": "lower-round-2",
-              "playerIds": [
-                "startgg:player:16342",
-                "startgg:player:266892"
-              ],
-              "probabilities": [
-                0.711109,
-                0.288891
-              ],
-              "predictedWinnerId": "startgg:player:16342",
-              "decision": "model",
-              "isReset": false
-            },
-            {
-              "id": "Q",
-              "label": "Top 32 lower qualifier AM",
-              "phase": "top16",
-              "bracket": "lower",
-              "round": "lower-round-2",
-              "playerIds": [
-                "startgg:player:4107",
-                "startgg:player:26750"
-              ],
-              "probabilities": [
-                0.467395,
-                0.532605
-              ],
-              "predictedWinnerId": "startgg:player:26750",
-              "decision": "model",
-              "isReset": false
-            },
-            {
-              "id": "WSF-A",
-              "label": "Winners semifinal A",
-              "phase": "top8",
-              "bracket": "upper",
-              "round": "winners-semifinal",
-              "playerIds": [
-                "startgg:player:6126",
-                "startgg:player:5080"
-              ],
-              "probabilities": [
-                0.786198,
-                0.213802
-              ],
-              "predictedWinnerId": "startgg:player:6126",
-              "decision": "model",
-              "isReset": false
-            },
-            {
-              "id": "WSF-B",
-              "label": "Winners semifinal B",
-              "phase": "top8",
-              "bracket": "upper",
-              "round": "winners-semifinal",
-              "playerIds": [
-                "startgg:player:1004",
-                "startgg:player:1028"
-              ],
-              "probabilities": [
-                0.685752,
-                0.314248
-              ],
-              "predictedWinnerId": "startgg:player:1004",
-              "decision": "model",
-              "isReset": false
-            },
-            {
-              "id": "LR1-A",
-              "label": "Lower round 1 A",
-              "phase": "top8",
-              "bracket": "lower",
-              "round": "lower-round-1",
-              "playerIds": [
-                "startgg:player:26750",
-                "startgg:player:16342"
-              ],
-              "probabilities": [
-                0.38764,
-                0.61236
-              ],
-              "predictedWinnerId": "startgg:player:16342",
-              "decision": "model",
-              "isReset": false
-            },
-            {
-              "id": "LR1-B",
-              "label": "Lower round 1 B",
-              "phase": "top8",
-              "bracket": "lower",
-              "round": "lower-round-1",
-              "playerIds": [
-                "startgg:player:15990",
-                "startgg:player:6544"
-              ],
-              "probabilities": [
-                0.534435,
-                0.465565
-              ],
-              "predictedWinnerId": "startgg:player:15990",
-              "decision": "model",
-              "isReset": false
-            },
-            {
-              "id": "LQF-A",
-              "label": "Lower quarterfinal A",
-              "phase": "top8",
-              "bracket": "lower",
-              "round": "lower-quarterfinal",
-              "playerIds": [
-                "startgg:player:1028",
-                "startgg:player:16342"
-              ],
-              "probabilities": [
-                0.488994,
-                0.511006
-              ],
-              "predictedWinnerId": "startgg:player:16342",
-              "decision": "model",
-              "isReset": false
-            },
-            {
-              "id": "LQF-B",
-              "label": "Lower quarterfinal B",
-              "phase": "top8",
-              "bracket": "lower",
-              "round": "lower-quarterfinal",
-              "playerIds": [
-                "startgg:player:5080",
-                "startgg:player:15990"
-              ],
-              "probabilities": [
-                0.631036,
-                0.368964
-              ],
-              "predictedWinnerId": "startgg:player:5080",
-              "decision": "model",
-              "isReset": false
-            },
-            {
-              "id": "LSF",
-              "label": "Lower semifinal",
-              "phase": "top8",
-              "bracket": "lower",
-              "round": "lower-semifinal",
-              "playerIds": [
-                "startgg:player:16342",
-                "startgg:player:5080"
-              ],
-              "probabilities": [
-                0.450397,
-                0.549603
-              ],
-              "predictedWinnerId": "startgg:player:5080",
-              "decision": "model",
-              "isReset": false
-            },
-            {
-              "id": "WF",
-              "label": "Winners final",
-              "phase": "top8",
-              "bracket": "upper",
-              "round": "winners-final",
-              "playerIds": [
-                "startgg:player:6126",
-                "startgg:player:1004"
-              ],
-              "probabilities": [
-                0.682423,
-                0.317577
-              ],
-              "predictedWinnerId": "startgg:player:6126",
-              "decision": "model",
-              "isReset": false
-            },
-            {
-              "id": "LF",
-              "label": "Lower final",
-              "phase": "top8",
-              "bracket": "lower",
-              "round": "lower-final",
-              "playerIds": [
-                "startgg:player:1004",
-                "startgg:player:5080"
-              ],
-              "probabilities": [
-                0.631168,
-                0.368832
-              ],
-              "predictedWinnerId": "startgg:player:1004",
-              "decision": "model",
-              "isReset": false
-            },
-            {
-              "id": "GF",
-              "label": "Grand final",
-              "phase": "top8",
-              "bracket": "final",
-              "round": "grand-final",
-              "playerIds": [
-                "startgg:player:6126",
-                "startgg:player:1004"
-              ],
-              "probabilities": [
-                0.682423,
-                0.317577
-              ],
-              "predictedWinnerId": "startgg:player:6126",
-              "decision": "model",
-              "isReset": false
-            }
-          ],
-          "placements": [
-            {
-              "placement": 1,
-              "playerId": "startgg:player:6126"
-            },
-            {
-              "placement": 2,
-              "playerId": "startgg:player:1004"
-            },
-            {
-              "placement": 3,
-              "playerId": "startgg:player:5080"
-            },
-            {
-              "placement": 4,
-              "playerId": "startgg:player:16342"
-            },
-            {
-              "placement": 5,
-              "playerId": "startgg:player:1028"
-            },
-            {
-              "placement": 5,
-              "playerId": "startgg:player:15990"
-            },
-            {
-              "placement": 7,
-              "playerId": "startgg:player:6544"
-            },
-            {
-              "placement": 7,
-              "playerId": "startgg:player:26750"
-            },
-            {
-              "placement": 9,
-              "playerId": "startgg:player:147424"
-            },
-            {
-              "placement": 9,
-              "playerId": "startgg:player:4107"
-            },
-            {
-              "placement": 9,
-              "playerId": "startgg:player:266892"
-            },
-            {
-              "placement": 9,
-              "playerId": "startgg:player:12293"
-            },
-            {
-              "placement": 13,
-              "playerId": "startgg:player:282096"
-            },
-            {
-              "placement": 13,
-              "playerId": "startgg:player:2078335"
-            },
-            {
-              "placement": 13,
-              "playerId": "startgg:player:2785736"
-            },
-            {
-              "placement": 13,
-              "playerId": "parrygg:player:dial-m"
-            }
-          ]
-        },
-        {
-          "id": "dynamic-bradley-terry",
-          "name": "Dynamic Bradley–Terry",
-          "shortName": "Dynamic Bradley–Terry",
-          "explanation": "Fits player strength jointly within each event, then decays and shrinks that strength between events. It does not use seed.",
-          "recommended": false,
-          "heldOut": {
-            "predictions": 74891,
-            "events": 83,
-            "brier": 0.211675,
-            "logLoss": 0.607014
-          },
-          "championId": "startgg:player:6126",
-          "top8PlayerIds": [
-            "startgg:player:6126",
-            "startgg:player:1004",
-            "startgg:player:1028",
-            "startgg:player:5080",
-            "startgg:player:16342",
-            "startgg:player:6544",
-            "startgg:player:12293",
+            "startgg:player:282096",
             "startgg:player:4107"
           ],
           "matches": [
@@ -2684,8 +2052,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:12293"
               ],
               "probabilities": [
-                0.839292,
-                0.160708
+                0.939967,
+                0.060033
               ],
               "predictedWinnerId": "startgg:player:6126",
               "decision": "model",
@@ -2702,8 +2070,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:2078335"
               ],
               "probabilities": [
-                0.762781,
-                0.237219
+                0.729578,
+                0.270422
               ],
               "predictedWinnerId": "startgg:player:4107",
               "decision": "model",
@@ -2720,8 +2088,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:2785736"
               ],
               "probabilities": [
-                0.685008,
-                0.314992
+                0.783669,
+                0.216331
               ],
               "predictedWinnerId": "startgg:player:5080",
               "decision": "model",
@@ -2738,10 +2106,10 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:16342"
               ],
               "probabilities": [
-                0.361938,
-                0.638062
+                0.64815,
+                0.35185
               ],
-              "predictedWinnerId": "startgg:player:16342",
+              "predictedWinnerId": "startgg:player:147424",
               "decision": "model",
               "isReset": false
             },
@@ -2756,8 +2124,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:26750"
               ],
               "probabilities": [
-                0.765989,
-                0.234011
+                0.833307,
+                0.166693
               ],
               "predictedWinnerId": "startgg:player:1004",
               "decision": "model",
@@ -2774,10 +2142,10 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:15990"
               ],
               "probabilities": [
-                0.436424,
-                0.563576
+                0.567695,
+                0.432305
               ],
-              "predictedWinnerId": "startgg:player:15990",
+              "predictedWinnerId": "startgg:player:282096",
               "decision": "model",
               "isReset": false
             },
@@ -2789,14 +2157,14 @@ export const TOURNAMENT_PREDICTIONS = {
               "round": "top32-winners-opening",
               "playerIds": [
                 "startgg:player:1028",
-                "parrygg:player:dial-m"
+                "startgg:player:2734252"
               ],
               "probabilities": [
-                0.5,
-                0.5
+                0.866194,
+                0.133806
               ],
               "predictedWinnerId": "startgg:player:1028",
-              "decision": "lower-seed-number",
+              "decision": "model",
               "isReset": false
             },
             {
@@ -2810,8 +2178,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:266892"
               ],
               "probabilities": [
-                0.566129,
-                0.433871
+                0.633142,
+                0.366858
               ],
               "predictedWinnerId": "startgg:player:6544",
               "decision": "model",
@@ -2828,8 +2196,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:4107"
               ],
               "probabilities": [
-                0.819648,
-                0.180352
+                0.846621,
+                0.153379
               ],
               "predictedWinnerId": "startgg:player:6126",
               "decision": "model",
@@ -2843,11 +2211,11 @@ export const TOURNAMENT_PREDICTIONS = {
               "round": "winners-quarterfinal",
               "playerIds": [
                 "startgg:player:5080",
-                "startgg:player:16342"
+                "startgg:player:147424"
               ],
               "probabilities": [
-                0.546661,
-                0.453339
+                0.508123,
+                0.491877
               ],
               "predictedWinnerId": "startgg:player:5080",
               "decision": "model",
@@ -2861,11 +2229,11 @@ export const TOURNAMENT_PREDICTIONS = {
               "round": "winners-quarterfinal",
               "playerIds": [
                 "startgg:player:1004",
-                "startgg:player:15990"
+                "startgg:player:282096"
               ],
               "probabilities": [
-                0.772686,
-                0.227314
+                0.816275,
+                0.183725
               ],
               "predictedWinnerId": "startgg:player:1004",
               "decision": "model",
@@ -2882,8 +2250,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:6544"
               ],
               "probabilities": [
-                0.612331,
-                0.387669
+                0.697233,
+                0.302767
               ],
               "predictedWinnerId": "startgg:player:1028",
               "decision": "model",
@@ -2896,14 +2264,14 @@ export const TOURNAMENT_PREDICTIONS = {
               "bracket": "lower",
               "round": "lower-initial",
               "playerIds": [
-                "startgg:player:147424",
+                "startgg:player:16342",
                 "startgg:player:2785736"
               ],
               "probabilities": [
-                0.505684,
-                0.494316
+                0.655603,
+                0.344397
               ],
-              "predictedWinnerId": "startgg:player:147424",
+              "predictedWinnerId": "startgg:player:16342",
               "decision": "model",
               "isReset": false
             },
@@ -2918,10 +2286,10 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:12293"
               ],
               "probabilities": [
-                0.263281,
-                0.736719
+                0.512527,
+                0.487473
               ],
-              "predictedWinnerId": "startgg:player:12293",
+              "predictedWinnerId": "startgg:player:2078335",
               "decision": "model",
               "isReset": false
             },
@@ -2933,14 +2301,14 @@ export const TOURNAMENT_PREDICTIONS = {
               "round": "lower-initial",
               "playerIds": [
                 "startgg:player:266892",
-                "parrygg:player:dial-m"
+                "startgg:player:2734252"
               ],
               "probabilities": [
-                0.5,
-                0.5
+                0.619598,
+                0.380402
               ],
               "predictedWinnerId": "startgg:player:266892",
-              "decision": "lower-seed-number",
+              "decision": "model",
               "isReset": false
             },
             {
@@ -2950,12 +2318,12 @@ export const TOURNAMENT_PREDICTIONS = {
               "bracket": "lower",
               "round": "lower-initial",
               "playerIds": [
-                "startgg:player:282096",
+                "startgg:player:15990",
                 "startgg:player:26750"
               ],
               "probabilities": [
-                0.427165,
-                0.572835
+                0.461448,
+                0.538552
               ],
               "predictedWinnerId": "startgg:player:26750",
               "decision": "model",
@@ -2969,11 +2337,11 @@ export const TOURNAMENT_PREDICTIONS = {
               "round": "lower-round-2",
               "playerIds": [
                 "startgg:player:6544",
-                "startgg:player:147424"
+                "startgg:player:16342"
               ],
               "probabilities": [
-                0.568968,
-                0.431032
+                0.508199,
+                0.491801
               ],
               "predictedWinnerId": "startgg:player:6544",
               "decision": "model",
@@ -2986,14 +2354,14 @@ export const TOURNAMENT_PREDICTIONS = {
               "bracket": "lower",
               "round": "lower-round-2",
               "playerIds": [
-                "startgg:player:15990",
-                "startgg:player:12293"
+                "startgg:player:282096",
+                "startgg:player:2078335"
               ],
               "probabilities": [
-                0.491866,
-                0.508134
+                0.71187,
+                0.28813
               ],
-              "predictedWinnerId": "startgg:player:12293",
+              "predictedWinnerId": "startgg:player:282096",
               "decision": "model",
               "isReset": false
             },
@@ -3004,14 +2372,14 @@ export const TOURNAMENT_PREDICTIONS = {
               "bracket": "lower",
               "round": "lower-round-2",
               "playerIds": [
-                "startgg:player:16342",
+                "startgg:player:147424",
                 "startgg:player:266892"
               ],
               "probabilities": [
-                0.635386,
-                0.364614
+                0.754701,
+                0.245299
               ],
-              "predictedWinnerId": "startgg:player:16342",
+              "predictedWinnerId": "startgg:player:147424",
               "decision": "model",
               "isReset": false
             },
@@ -3026,8 +2394,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:26750"
               ],
               "probabilities": [
-                0.533401,
-                0.466599
+                0.551303,
+                0.448697
               ],
               "predictedWinnerId": "startgg:player:4107",
               "decision": "model",
@@ -3044,8 +2412,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:5080"
               ],
               "probabilities": [
-                0.716363,
-                0.283637
+                0.75041,
+                0.24959
               ],
               "predictedWinnerId": "startgg:player:6126",
               "decision": "model",
@@ -3062,8 +2430,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:1028"
               ],
               "probabilities": [
-                0.618671,
-                0.381329
+                0.639278,
+                0.360722
               ],
               "predictedWinnerId": "startgg:player:1004",
               "decision": "model",
@@ -3077,13 +2445,13 @@ export const TOURNAMENT_PREDICTIONS = {
               "round": "lower-round-1",
               "playerIds": [
                 "startgg:player:4107",
-                "startgg:player:16342"
+                "startgg:player:147424"
               ],
               "probabilities": [
-                0.401244,
-                0.598756
+                0.360073,
+                0.639927
               ],
-              "predictedWinnerId": "startgg:player:16342",
+              "predictedWinnerId": "startgg:player:147424",
               "decision": "model",
               "isReset": false
             },
@@ -3094,12 +2462,12 @@ export const TOURNAMENT_PREDICTIONS = {
               "bracket": "lower",
               "round": "lower-round-1",
               "playerIds": [
-                "startgg:player:12293",
+                "startgg:player:282096",
                 "startgg:player:6544"
               ],
               "probabilities": [
-                0.437832,
-                0.562168
+                0.478781,
+                0.521219
               ],
               "predictedWinnerId": "startgg:player:6544",
               "decision": "model",
@@ -3113,11 +2481,11 @@ export const TOURNAMENT_PREDICTIONS = {
               "round": "lower-quarterfinal",
               "playerIds": [
                 "startgg:player:1028",
-                "startgg:player:16342"
+                "startgg:player:147424"
               ],
               "probabilities": [
-                0.541852,
-                0.458148
+                0.563661,
+                0.436339
               ],
               "predictedWinnerId": "startgg:player:1028",
               "decision": "model",
@@ -3134,8 +2502,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:6544"
               ],
               "probabilities": [
-                0.616923,
-                0.383077
+                0.648081,
+                0.351919
               ],
               "predictedWinnerId": "startgg:player:5080",
               "decision": "model",
@@ -3152,10 +2520,10 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:5080"
               ],
               "probabilities": [
-                0.495154,
-                0.504846
+                0.555653,
+                0.444347
               ],
-              "predictedWinnerId": "startgg:player:5080",
+              "predictedWinnerId": "startgg:player:1028",
               "decision": "model",
               "isReset": false
             },
@@ -3170,8 +2538,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:1004"
               ],
               "probabilities": [
-                0.613481,
-                0.386519
+                0.575671,
+                0.424329
               ],
               "predictedWinnerId": "startgg:player:6126",
               "decision": "model",
@@ -3185,11 +2553,11 @@ export const TOURNAMENT_PREDICTIONS = {
               "round": "lower-final",
               "playerIds": [
                 "startgg:player:1004",
-                "startgg:player:5080"
+                "startgg:player:1028"
               ],
               "probabilities": [
-                0.614087,
-                0.385913
+                0.639278,
+                0.360722
               ],
               "predictedWinnerId": "startgg:player:1004",
               "decision": "model",
@@ -3206,8 +2574,8 @@ export const TOURNAMENT_PREDICTIONS = {
                 "startgg:player:1004"
               ],
               "probabilities": [
-                0.613481,
-                0.386519
+                0.575671,
+                0.424329
               ],
               "predictedWinnerId": "startgg:player:6126",
               "decision": "model",
@@ -3225,35 +2593,31 @@ export const TOURNAMENT_PREDICTIONS = {
             },
             {
               "placement": 3,
-              "playerId": "startgg:player:5080"
+              "playerId": "startgg:player:1028"
             },
             {
               "placement": 4,
-              "playerId": "startgg:player:1028"
+              "playerId": "startgg:player:5080"
+            },
+            {
+              "placement": 5,
+              "playerId": "startgg:player:147424"
             },
             {
               "placement": 5,
               "playerId": "startgg:player:6544"
             },
             {
-              "placement": 5,
-              "playerId": "startgg:player:16342"
+              "placement": 7,
+              "playerId": "startgg:player:282096"
             },
             {
               "placement": 7,
               "playerId": "startgg:player:4107"
             },
             {
-              "placement": 7,
-              "playerId": "startgg:player:12293"
-            },
-            {
               "placement": 9,
-              "playerId": "startgg:player:147424"
-            },
-            {
-              "placement": 9,
-              "playerId": "startgg:player:15990"
+              "playerId": "startgg:player:2078335"
             },
             {
               "placement": 9,
@@ -3261,15 +2625,15 @@ export const TOURNAMENT_PREDICTIONS = {
             },
             {
               "placement": 9,
+              "playerId": "startgg:player:16342"
+            },
+            {
+              "placement": 9,
               "playerId": "startgg:player:26750"
             },
             {
               "placement": 13,
-              "playerId": "startgg:player:282096"
-            },
-            {
-              "placement": 13,
-              "playerId": "startgg:player:2078335"
+              "playerId": "startgg:player:15990"
             },
             {
               "placement": 13,
@@ -3277,7 +2641,643 @@ export const TOURNAMENT_PREDICTIONS = {
             },
             {
               "placement": 13,
-              "playerId": "parrygg:player:dial-m"
+              "playerId": "startgg:player:2734252"
+            },
+            {
+              "placement": 13,
+              "playerId": "startgg:player:12293"
+            }
+          ]
+        },
+        {
+          "id": "dynamic-bradley-terry",
+          "name": "Dynamic Bradley–Terry",
+          "shortName": "Dynamic Bradley–Terry",
+          "explanation": "Fits player strength jointly within each event, then decays and shrinks that strength between events. It does not use seed.",
+          "recommended": false,
+          "heldOut": {
+            "predictions": 83648,
+            "events": 94,
+            "brier": 0.209667,
+            "logLoss": 0.602644
+          },
+          "championId": "startgg:player:6126",
+          "top8PlayerIds": [
+            "startgg:player:6126",
+            "startgg:player:1004",
+            "startgg:player:1028",
+            "startgg:player:147424",
+            "startgg:player:5080",
+            "startgg:player:6544",
+            "startgg:player:282096",
+            "startgg:player:4107"
+          ],
+          "matches": [
+            {
+              "id": "TOP32-A",
+              "label": "Top 32 winners A",
+              "phase": "top16",
+              "bracket": "upper",
+              "round": "top32-winners-opening",
+              "playerIds": [
+                "startgg:player:6126",
+                "startgg:player:12293"
+              ],
+              "probabilities": [
+                0.967315,
+                0.032685
+              ],
+              "predictedWinnerId": "startgg:player:6126",
+              "decision": "model",
+              "isReset": false
+            },
+            {
+              "id": "TOP32-B",
+              "label": "Top 32 winners B",
+              "phase": "top16",
+              "bracket": "upper",
+              "round": "top32-winners-opening",
+              "playerIds": [
+                "startgg:player:4107",
+                "startgg:player:2078335"
+              ],
+              "probabilities": [
+                0.681129,
+                0.318871
+              ],
+              "predictedWinnerId": "startgg:player:4107",
+              "decision": "model",
+              "isReset": false
+            },
+            {
+              "id": "TOP32-C",
+              "label": "Top 32 winners C",
+              "phase": "top16",
+              "bracket": "upper",
+              "round": "top32-winners-opening",
+              "playerIds": [
+                "startgg:player:5080",
+                "startgg:player:2785736"
+              ],
+              "probabilities": [
+                0.736452,
+                0.263548
+              ],
+              "predictedWinnerId": "startgg:player:5080",
+              "decision": "model",
+              "isReset": false
+            },
+            {
+              "id": "TOP32-D",
+              "label": "Top 32 winners D",
+              "phase": "top16",
+              "bracket": "upper",
+              "round": "top32-winners-opening",
+              "playerIds": [
+                "startgg:player:147424",
+                "startgg:player:16342"
+              ],
+              "probabilities": [
+                0.753307,
+                0.246693
+              ],
+              "predictedWinnerId": "startgg:player:147424",
+              "decision": "model",
+              "isReset": false
+            },
+            {
+              "id": "TOP32-E",
+              "label": "Top 32 winners E",
+              "phase": "top16",
+              "bracket": "upper",
+              "round": "top32-winners-opening",
+              "playerIds": [
+                "startgg:player:1004",
+                "startgg:player:26750"
+              ],
+              "probabilities": [
+                0.897616,
+                0.102384
+              ],
+              "predictedWinnerId": "startgg:player:1004",
+              "decision": "model",
+              "isReset": false
+            },
+            {
+              "id": "TOP32-F",
+              "label": "Top 32 winners F",
+              "phase": "top16",
+              "bracket": "upper",
+              "round": "top32-winners-opening",
+              "playerIds": [
+                "startgg:player:282096",
+                "startgg:player:15990"
+              ],
+              "probabilities": [
+                0.840688,
+                0.159312
+              ],
+              "predictedWinnerId": "startgg:player:282096",
+              "decision": "model",
+              "isReset": false
+            },
+            {
+              "id": "TOP32-G",
+              "label": "Top 32 winners G",
+              "phase": "top16",
+              "bracket": "upper",
+              "round": "top32-winners-opening",
+              "playerIds": [
+                "startgg:player:1028",
+                "startgg:player:2734252"
+              ],
+              "probabilities": [
+                0.877096,
+                0.122904
+              ],
+              "predictedWinnerId": "startgg:player:1028",
+              "decision": "model",
+              "isReset": false
+            },
+            {
+              "id": "TOP32-H",
+              "label": "Top 32 winners H",
+              "phase": "top16",
+              "bracket": "upper",
+              "round": "top32-winners-opening",
+              "playerIds": [
+                "startgg:player:6544",
+                "startgg:player:266892"
+              ],
+              "probabilities": [
+                0.658341,
+                0.341659
+              ],
+              "predictedWinnerId": "startgg:player:6544",
+              "decision": "model",
+              "isReset": false
+            },
+            {
+              "id": "A",
+              "label": "Winners quarterfinal I",
+              "phase": "top16",
+              "bracket": "upper",
+              "round": "winners-quarterfinal",
+              "playerIds": [
+                "startgg:player:6126",
+                "startgg:player:4107"
+              ],
+              "probabilities": [
+                0.875318,
+                0.124682
+              ],
+              "predictedWinnerId": "startgg:player:6126",
+              "decision": "model",
+              "isReset": false
+            },
+            {
+              "id": "B",
+              "label": "Winners quarterfinal J",
+              "phase": "top16",
+              "bracket": "upper",
+              "round": "winners-quarterfinal",
+              "playerIds": [
+                "startgg:player:5080",
+                "startgg:player:147424"
+              ],
+              "probabilities": [
+                0.447935,
+                0.552065
+              ],
+              "predictedWinnerId": "startgg:player:147424",
+              "decision": "model",
+              "isReset": false
+            },
+            {
+              "id": "C",
+              "label": "Winners quarterfinal K",
+              "phase": "top16",
+              "bracket": "upper",
+              "round": "winners-quarterfinal",
+              "playerIds": [
+                "startgg:player:1004",
+                "startgg:player:282096"
+              ],
+              "probabilities": [
+                0.889238,
+                0.110762
+              ],
+              "predictedWinnerId": "startgg:player:1004",
+              "decision": "model",
+              "isReset": false
+            },
+            {
+              "id": "D",
+              "label": "Winners quarterfinal L",
+              "phase": "top16",
+              "bracket": "upper",
+              "round": "winners-quarterfinal",
+              "playerIds": [
+                "startgg:player:1028",
+                "startgg:player:6544"
+              ],
+              "probabilities": [
+                0.728776,
+                0.271224
+              ],
+              "predictedWinnerId": "startgg:player:1028",
+              "decision": "model",
+              "isReset": false
+            },
+            {
+              "id": "J",
+              "label": "Top 32 lower AJ",
+              "phase": "top16",
+              "bracket": "lower",
+              "round": "lower-initial",
+              "playerIds": [
+                "startgg:player:16342",
+                "startgg:player:2785736"
+              ],
+              "probabilities": [
+                0.530039,
+                0.469961
+              ],
+              "predictedWinnerId": "startgg:player:16342",
+              "decision": "model",
+              "isReset": false
+            },
+            {
+              "id": "K",
+              "label": "Top 32 lower AK",
+              "phase": "top16",
+              "bracket": "lower",
+              "round": "lower-initial",
+              "playerIds": [
+                "startgg:player:2078335",
+                "startgg:player:12293"
+              ],
+              "probabilities": [
+                0.663701,
+                0.336299
+              ],
+              "predictedWinnerId": "startgg:player:2078335",
+              "decision": "model",
+              "isReset": false
+            },
+            {
+              "id": "L",
+              "label": "Top 32 lower AH",
+              "phase": "top16",
+              "bracket": "lower",
+              "round": "lower-initial",
+              "playerIds": [
+                "startgg:player:266892",
+                "startgg:player:2734252"
+              ],
+              "probabilities": [
+                0.579539,
+                0.420461
+              ],
+              "predictedWinnerId": "startgg:player:266892",
+              "decision": "model",
+              "isReset": false
+            },
+            {
+              "id": "M",
+              "label": "Top 32 lower AI",
+              "phase": "top16",
+              "bracket": "lower",
+              "round": "lower-initial",
+              "playerIds": [
+                "startgg:player:15990",
+                "startgg:player:26750"
+              ],
+              "probabilities": [
+                0.171459,
+                0.828541
+              ],
+              "predictedWinnerId": "startgg:player:26750",
+              "decision": "model",
+              "isReset": false
+            },
+            {
+              "id": "N",
+              "label": "Top 32 lower qualifier AN",
+              "phase": "top16",
+              "bracket": "lower",
+              "round": "lower-round-2",
+              "playerIds": [
+                "startgg:player:6544",
+                "startgg:player:16342"
+              ],
+              "probabilities": [
+                0.615812,
+                0.384188
+              ],
+              "predictedWinnerId": "startgg:player:6544",
+              "decision": "model",
+              "isReset": false
+            },
+            {
+              "id": "O",
+              "label": "Top 32 lower qualifier AO",
+              "phase": "top16",
+              "bracket": "lower",
+              "round": "lower-round-2",
+              "playerIds": [
+                "startgg:player:282096",
+                "startgg:player:2078335"
+              ],
+              "probabilities": [
+                0.546592,
+                0.453408
+              ],
+              "predictedWinnerId": "startgg:player:282096",
+              "decision": "model",
+              "isReset": false
+            },
+            {
+              "id": "P",
+              "label": "Top 32 lower qualifier AL",
+              "phase": "top16",
+              "bracket": "lower",
+              "round": "lower-round-2",
+              "playerIds": [
+                "startgg:player:5080",
+                "startgg:player:266892"
+              ],
+              "probabilities": [
+                0.748647,
+                0.251353
+              ],
+              "predictedWinnerId": "startgg:player:5080",
+              "decision": "model",
+              "isReset": false
+            },
+            {
+              "id": "Q",
+              "label": "Top 32 lower qualifier AM",
+              "phase": "top16",
+              "bracket": "lower",
+              "round": "lower-round-2",
+              "playerIds": [
+                "startgg:player:4107",
+                "startgg:player:26750"
+              ],
+              "probabilities": [
+                0.659282,
+                0.340718
+              ],
+              "predictedWinnerId": "startgg:player:4107",
+              "decision": "model",
+              "isReset": false
+            },
+            {
+              "id": "WSF-A",
+              "label": "Winners semifinal A",
+              "phase": "top8",
+              "bracket": "upper",
+              "round": "winners-semifinal",
+              "playerIds": [
+                "startgg:player:6126",
+                "startgg:player:147424"
+              ],
+              "probabilities": [
+                0.792457,
+                0.207543
+              ],
+              "predictedWinnerId": "startgg:player:6126",
+              "decision": "model",
+              "isReset": false
+            },
+            {
+              "id": "WSF-B",
+              "label": "Winners semifinal B",
+              "phase": "top8",
+              "bracket": "upper",
+              "round": "winners-semifinal",
+              "playerIds": [
+                "startgg:player:1004",
+                "startgg:player:1028"
+              ],
+              "probabilities": [
+                0.635988,
+                0.364012
+              ],
+              "predictedWinnerId": "startgg:player:1004",
+              "decision": "model",
+              "isReset": false
+            },
+            {
+              "id": "LR1-A",
+              "label": "Lower round 1 A",
+              "phase": "top8",
+              "bracket": "lower",
+              "round": "lower-round-1",
+              "playerIds": [
+                "startgg:player:4107",
+                "startgg:player:5080"
+              ],
+              "probabilities": [
+                0.401311,
+                0.598689
+              ],
+              "predictedWinnerId": "startgg:player:5080",
+              "decision": "model",
+              "isReset": false
+            },
+            {
+              "id": "LR1-B",
+              "label": "Lower round 1 B",
+              "phase": "top8",
+              "bracket": "lower",
+              "round": "lower-round-1",
+              "playerIds": [
+                "startgg:player:282096",
+                "startgg:player:6544"
+              ],
+              "probabilities": [
+                0.368987,
+                0.631013
+              ],
+              "predictedWinnerId": "startgg:player:6544",
+              "decision": "model",
+              "isReset": false
+            },
+            {
+              "id": "LQF-A",
+              "label": "Lower quarterfinal A",
+              "phase": "top8",
+              "bracket": "lower",
+              "round": "lower-quarterfinal",
+              "playerIds": [
+                "startgg:player:1028",
+                "startgg:player:5080"
+              ],
+              "probabilities": [
+                0.634814,
+                0.365186
+              ],
+              "predictedWinnerId": "startgg:player:1028",
+              "decision": "model",
+              "isReset": false
+            },
+            {
+              "id": "LQF-B",
+              "label": "Lower quarterfinal B",
+              "phase": "top8",
+              "bracket": "lower",
+              "round": "lower-quarterfinal",
+              "playerIds": [
+                "startgg:player:147424",
+                "startgg:player:6544"
+              ],
+              "probabilities": [
+                0.655774,
+                0.344226
+              ],
+              "predictedWinnerId": "startgg:player:147424",
+              "decision": "model",
+              "isReset": false
+            },
+            {
+              "id": "LSF",
+              "label": "Lower semifinal",
+              "phase": "top8",
+              "bracket": "lower",
+              "round": "lower-semifinal",
+              "playerIds": [
+                "startgg:player:1028",
+                "startgg:player:147424"
+              ],
+              "probabilities": [
+                0.585139,
+                0.414861
+              ],
+              "predictedWinnerId": "startgg:player:1028",
+              "decision": "model",
+              "isReset": false
+            },
+            {
+              "id": "WF",
+              "label": "Winners final",
+              "phase": "top8",
+              "bracket": "upper",
+              "round": "winners-final",
+              "playerIds": [
+                "startgg:player:6126",
+                "startgg:player:1004"
+              ],
+              "probabilities": [
+                0.607758,
+                0.392242
+              ],
+              "predictedWinnerId": "startgg:player:6126",
+              "decision": "model",
+              "isReset": false
+            },
+            {
+              "id": "LF",
+              "label": "Lower final",
+              "phase": "top8",
+              "bracket": "lower",
+              "round": "lower-final",
+              "playerIds": [
+                "startgg:player:1004",
+                "startgg:player:1028"
+              ],
+              "probabilities": [
+                0.635988,
+                0.364012
+              ],
+              "predictedWinnerId": "startgg:player:1004",
+              "decision": "model",
+              "isReset": false
+            },
+            {
+              "id": "GF",
+              "label": "Grand final",
+              "phase": "top8",
+              "bracket": "final",
+              "round": "grand-final",
+              "playerIds": [
+                "startgg:player:6126",
+                "startgg:player:1004"
+              ],
+              "probabilities": [
+                0.607758,
+                0.392242
+              ],
+              "predictedWinnerId": "startgg:player:6126",
+              "decision": "model",
+              "isReset": false
+            }
+          ],
+          "placements": [
+            {
+              "placement": 1,
+              "playerId": "startgg:player:6126"
+            },
+            {
+              "placement": 2,
+              "playerId": "startgg:player:1004"
+            },
+            {
+              "placement": 3,
+              "playerId": "startgg:player:1028"
+            },
+            {
+              "placement": 4,
+              "playerId": "startgg:player:147424"
+            },
+            {
+              "placement": 5,
+              "playerId": "startgg:player:5080"
+            },
+            {
+              "placement": 5,
+              "playerId": "startgg:player:6544"
+            },
+            {
+              "placement": 7,
+              "playerId": "startgg:player:282096"
+            },
+            {
+              "placement": 7,
+              "playerId": "startgg:player:4107"
+            },
+            {
+              "placement": 9,
+              "playerId": "startgg:player:2078335"
+            },
+            {
+              "placement": 9,
+              "playerId": "startgg:player:266892"
+            },
+            {
+              "placement": 9,
+              "playerId": "startgg:player:16342"
+            },
+            {
+              "placement": 9,
+              "playerId": "startgg:player:26750"
+            },
+            {
+              "placement": 13,
+              "playerId": "startgg:player:15990"
+            },
+            {
+              "placement": 13,
+              "playerId": "startgg:player:2785736"
+            },
+            {
+              "placement": 13,
+              "playerId": "startgg:player:2734252"
+            },
+            {
+              "placement": 13,
+              "playerId": "startgg:player:12293"
             }
           ]
         },
@@ -3288,8 +3288,8 @@ export const TOURNAMENT_PREDICTIONS = {
           "explanation": "Gives both players 50%. Better seed is used only as a display tie-break so the path can continue; that is not model evidence.",
           "recommended": false,
           "heldOut": {
-            "predictions": 74891,
-            "events": 83,
+            "predictions": 83648,
+            "events": 94,
             "brier": 0.25,
             "logLoss": 0.693147
           },
@@ -3421,7 +3421,7 @@ export const TOURNAMENT_PREDICTIONS = {
               "round": "top32-winners-opening",
               "playerIds": [
                 "startgg:player:1028",
-                "parrygg:player:dial-m"
+                "startgg:player:2734252"
               ],
               "probabilities": [
                 0.5,
@@ -3565,7 +3565,7 @@ export const TOURNAMENT_PREDICTIONS = {
               "round": "lower-initial",
               "playerIds": [
                 "startgg:player:266892",
-                "parrygg:player:dial-m"
+                "startgg:player:2734252"
               ],
               "probabilities": [
                 0.5,
@@ -3901,7 +3901,7 @@ export const TOURNAMENT_PREDICTIONS = {
             },
             {
               "placement": 13,
-              "playerId": "parrygg:player:dial-m"
+              "playerId": "startgg:player:2734252"
             },
             {
               "placement": 13,
@@ -3918,7 +3918,7 @@ export const TOURNAMENT_PREDICTIONS = {
         "Experimental seed projection, not a full-field simulation of the published Parry bracket.",
         "Later opponents are inferred by advancing each model's local favorite; percentages are raw conditional set estimates, not title odds or confidence intervals.",
         "The source labels this event REGISTRATION_OPEN; entrants or routing can change after the snapshot.",
-        "84 prior events and 77270 eligible sets supply the training data; historical seed availability is assumed.",
+        "95 prior events and 86027 eligible sets supply the training data; historical seed availability is assumed.",
         "Character is not a feature, and historical seed value is supported only by the separately labeled sensitivity."
       ]
     },

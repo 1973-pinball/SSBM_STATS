@@ -221,15 +221,22 @@ function participantRows(raw) {
   });
 }
 
-export async function downloadPublicEvent(client, eventId, { onProgress = () => {}, requireCompleted = true } = {}) {
+export async function downloadPublicEvent(client, eventId, {
+  onProgress = () => {}, requireCompleted = true, includeExhibitions = true,
+} = {}) {
   const inspected = await inspectPublicEvent(client, eventId);
   const { entities } = inspected;
   const rawEvent = entities.event;
   if (requireCompleted && rawEvent.state !== 3) throw new Error(`Public historical event ${eventId} is not completed`);
-  const phases = requireRows(entities, "phase");
-  const groups = requireRows(entities, "groups");
+  const listedPhases = requireRows(entities, "phase");
+  const listedGroups = requireRows(entities, "groups");
   const rawEntrants = requireRows(entities, "entrants");
-  const rawSeeds = requireRows(entities, "seeds");
+  const excludedPhases = includeExhibitions ? [] : listedPhases.filter((phase) => phase.isExhibition === true);
+  const excludedPhaseIds = new Set(excludedPhases.map((phase) => String(phase.id)));
+  const included = (row) => !excludedPhaseIds.has(String(row.phaseId));
+  const phases = listedPhases.filter((phase) => !excludedPhaseIds.has(String(phase.id)));
+  const groups = listedGroups.filter(included);
+  const rawSeeds = requireRows(entities, "seeds").filter(included);
   const eventSeedById = new Map(rawSeeds.map((seed) => [String(seed.id), seed]));
   if (!phases.length || !rawEntrants.length || !groups.length) throw new Error("Public event lacks phases, groups, or entrants");
   const requests = [client.receipt(inspected.resource)];
@@ -242,9 +249,9 @@ export async function downloadPublicEvent(client, eventId, { onProgress = () => 
   const phaseById = new Map(phases.map((phase) => [String(phase.id), {
     ...selected(phase, ["id", "name", "phaseOrder", "isExhibition"]), state: state(phase.state), bracketType: bracket(phase.bracketType),
   }]));
-  for (const phase of phases) {
+  for (const phase of listedPhases) {
     if (String(phase.eventId) !== String(eventId)) throw new Error("Public phase belongs to another event");
-    const listed = groups.filter((group) => String(group.phaseId) === String(phase.id)).length;
+    const listed = listedGroups.filter((group) => String(group.phaseId) === String(phase.id)).length;
     if (!Number.isSafeInteger(phase.groupCount) || listed !== phase.groupCount) throw new Error(`Public phase ${phase.id} group count mismatch`);
   }
   const phaseGroups = groups.map((group) => {
@@ -346,7 +353,9 @@ export async function downloadPublicEvent(client, eventId, { onProgress = () => 
   const standings = rawEntrants.filter((entry) => Number.isSafeInteger(entry.finalPlacement) && entry.finalPlacement > 0)
     .map((entry) => ({ placement: entry.finalPlacement, entrant: { id: entry.id }, sourceField: "entrant.finalPlacement" }));
   const audit = {
-    transport: SOURCE, eventId: String(eventId), listedPhaseGroups: groups.length, fetchedPhaseGroups: groups.length,
+    transport: SOURCE, eventId: String(eventId), listedPhaseGroups: listedGroups.length, fetchedPhaseGroups: groups.length,
+    ...(excludedPhases.length ? { excludedExhibitions: excludedPhases.map(({ id, name }) => ({ id, name })),
+      excludedExhibitionGroups: listedGroups.length - groups.length } : {}),
     entrants: rawEntrants.length, observedEntrantIdentities: observedEntrants.size, seeds: seeds.length, sets: sets.length,
     standings: standings.length, entrantsWithoutFinalPlacement: rawEntrants.length - standings.length,
     missingPlayerIdentities: [...observedEntrants.values()].filter((entry) => entry.participants.some((participant) => !participant.player)).length,
