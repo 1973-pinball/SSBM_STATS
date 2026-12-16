@@ -140,8 +140,8 @@ export function FilterBar({ filters, setFilters, games, teamGames, hasTeamGames,
     const account = accounts.find((a) => a.code === filters.accountCode);
     activeFilters.push({ key: "account", label: account ? accountLabel(account) : filters.accountCode, clear: () => set({ accountCode: null }) });
   }
-  if (filters.myCharacter !== null) activeFilters.push({ key: "me", label: `Me: ${charName(filters.myCharacter)}`, clear: () => set({ myCharacter: null }) });
-  if (filters.oppCharacter !== null) activeFilters.push({ key: "vs", label: `Vs: ${charName(filters.oppCharacter)}`, clear: () => set({ oppCharacter: null }) });
+  if (filters.myCharacter !== null) activeFilters.push({ key: "me", label: `Playing as ${charName(filters.myCharacter)}`, clear: () => set({ myCharacter: null }) });
+  if (filters.oppCharacter !== null) activeFilters.push({ key: "vs", label: `Against ${charName(filters.oppCharacter)}`, clear: () => set({ oppCharacter: null }) });
   if (filters.stageId !== null) activeFilters.push({ key: "stage", label: stageName(filters.stageId), clear: () => set({ stageId: null }) });
   if (filters.teammateCode) activeFilters.push({ key: "teammate", label: `With: ${filters.teammateCode}`, clear: () => set({ teammateCode: null }) });
   if (filters.opponentCode) activeFilters.push({ key: "opponent", label: `Opponent: ${filters.opponentCode}`, clear: () => set({ opponentCode: null }) });
@@ -268,9 +268,9 @@ export function FilterBar({ filters, setFilters, games, teamGames, hasTeamGames,
         </select>
       </label>
       <label>
-        Me
+        Your character
         <select value={filters.myCharacter ?? ""} onChange={(e) => set({ myCharacter: numOrNull(e.target.value) })}>
-          <option value="">All characters</option>
+          <option value="">Any of your characters</option>
           {opts.myChars.map((c) => (
             <option key={c} value={c}>
               {charName(c)}
@@ -279,9 +279,9 @@ export function FilterBar({ filters, setFilters, games, teamGames, hasTeamGames,
         </select>
       </label>
       <label>
-        {isTeams ? "Vs (either)" : "Vs"}
+        {isTeams ? "Opponent character (either)" : "Opponent character"}
         <select value={filters.oppCharacter ?? ""} onChange={(e) => set({ oppCharacter: numOrNull(e.target.value) })}>
-          <option value="">All characters</option>
+          <option value="">Any opponent character</option>
           {opts.oppChars.map((c) => (
             <option key={c} value={c}>
               {charName(c)}
@@ -314,7 +314,7 @@ export function FilterBar({ filters, setFilters, games, teamGames, hasTeamGames,
         </label>
       )}
       <label>
-        {isTeams ? "Opponent (either)" : "Opponent"}
+        {isTeams ? "Opponent code (either)" : "Opponent code"}
         <select value={filters.opponentCode ?? ""} onChange={(e) => set({ opponentCode: e.target.value || null })}>
           <option value="">Anyone</option>
           {opts.codes.map((c) => (

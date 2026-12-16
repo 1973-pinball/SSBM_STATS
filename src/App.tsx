@@ -1678,9 +1678,12 @@ export default function App() {
             <Execution
               games={filtered}
               isDemo={isDemo}
+              demoGames={isDemo ? resolved : undefined}
               selectedCharacterId={filters.myCharacter}
               selectedOpponentCharacterId={filters.oppCharacter}
               selectedStageId={filters.stageId}
+              selectedOpponentCode={filters.opponentCode}
+              onSelectOpponentCharacter={(id) => setFilters({ ...filters, oppCharacter: id })}
               onAnalyzeInteractions={onAnalyzeInteractions}
               onSelectAnalysisFiles={() => analysisFilesPickRef.current?.click()}
               analyzingInteractions={busy || pickingFolder}

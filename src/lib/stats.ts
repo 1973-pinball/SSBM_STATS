@@ -571,31 +571,68 @@ function groupRows(games: ResolvedGame[], key: (g: ResolvedGame) => number): Cha
     .sort((a, b) => b.games - a.games);
 }
 
+const emptyStockTiming = () => ({ kos: 0, koPctSum: 0, deaths: 0, deathPctSum: 0 });
+type StockTimingCounts = ReturnType<typeof emptyStockTiming>;
+
+function addStockTiming(totals: StockTimingCounts, game: ResolvedGame) {
+  if (game.selfMatch || !hasFullStats(game.rec)) return;
+  for (const side of ["me", "opp"] as const) {
+    const moves = game[side].moveStats;
+    if (!moves) continue;
+    for (const move of Object.values(moves)) {
+      if (!(move.kills > 0) || !Number.isFinite(move.killPctSum)) continue;
+      if (side === "me") {
+        totals.kos += move.kills;
+        totals.koPctSum += move.killPctSum;
+      } else {
+        totals.deaths += move.kills;
+        totals.deathPctSum += move.killPctSum;
+      }
+    }
+  }
+}
+
+function summarizeStockTiming({ kos, koPctSum, deaths, deathPctSum }: StockTimingCounts) {
+  const avgKoPct = kos > 0 ? koPctSum / kos : null;
+  const avgDeathPct = deaths > 0 ? deathPctSum / deaths : null;
+  return { kos, deaths, avgKoPct, avgDeathPct, difference: avgKoPct === null || avgDeathPct === null ? null : avgDeathPct - avgKoPct };
+}
+
+/** Pool stock events rather than giving a game with one KO the same weight as a game with four. */
+export function stockTimingSummary(games: readonly ResolvedGame[]) {
+  const counts = emptyStockTiming();
+  for (const game of games) addStockTiming(counts, game);
+  return summarizeStockTiming(counts);
+}
+
 export interface MatchupCell extends WL {
   myChar: number;
   oppChar: number;
+  stockTiming: ReturnType<typeof stockTimingSummary>;
 }
 
 export function matchupMatrix(games: ResolvedGame[]): { myChars: number[]; oppChars: number[]; cells: Map<string, MatchupCell> } {
-  const cells = new Map<string, MatchupCell>();
+  const counts = new Map<string, { myChar: number; oppChar: number; games: number; wins: number; losses: number; stockTiming: StockTimingCounts }>();
   const myCount = new Map<number, number>();
   const oppCount = new Map<number, number>();
   for (const g of games) {
     const key = `${g.me.characterId}:${g.opp.characterId}`;
-    let cell = cells.get(key);
+    let cell = counts.get(key);
     if (!cell) {
-      cell = { myChar: g.me.characterId, oppChar: g.opp.characterId, games: 0, wins: 0, losses: 0, decided: 0, winRate: null };
-      cells.set(key, cell);
+      cell = { myChar: g.me.characterId, oppChar: g.opp.characterId, games: 0, wins: 0, losses: 0, stockTiming: emptyStockTiming() };
+      counts.set(key, cell);
     }
     cell.games++;
     if (g.isWin === true) cell.wins++;
     else if (g.isWin === false) cell.losses++;
+    addStockTiming(cell.stockTiming, g);
     myCount.set(g.me.characterId, (myCount.get(g.me.characterId) ?? 0) + 1);
     oppCount.set(g.opp.characterId, (oppCount.get(g.opp.characterId) ?? 0) + 1);
   }
-  for (const cell of cells.values()) {
-    cell.decided = cell.wins + cell.losses;
-    cell.winRate = winRate(cell.wins, cell.decided);
+  const cells = new Map<string, MatchupCell>();
+  for (const [key, cell] of counts) {
+    const decided = cell.wins + cell.losses;
+    cells.set(key, { ...cell, decided, winRate: winRate(cell.wins, decided), stockTiming: summarizeStockTiming(cell.stockTiming) });
   }
   const sortDesc = (m: Map<number, number>) => Array.from(m.entries()).sort((a, b) => b[1] - a[1]).map(([k]) => k);
   return { myChars: sortDesc(myCount), oppChars: sortDesc(oppCount), cells };
@@ -954,13 +991,14 @@ export const hasSpecialMoveOutcomes = (game: ResolvedGame, moves: PlayerSide["mo
  * how many games actually carry move data (rows parsed before the moveStats
  * schema, and all teams games, have none).
  */
-export function moveTable(games: ResolvedGame[]): { rows: MoveRow[]; covered: number } {
+export function moveTable(games: readonly ResolvedGame[], side: "me" | "opp" = "me"): { rows: MoveRow[]; covered: number } {
   const agg = new Map<string, { label: string; landed: number; damage: number; kills: number; killPctSum: number; openings: number; openingDmg: number; lcS: number; lcF: number; attempts: number | null; attemptGames: number; noHitAttempts: number; outcomeAttempts: number; outcomeGames: number }>();
   let covered = 0;
   let attemptCovered = 0;
   let totalDamage = 0, totalKills = 0, totalOpenings = 0;
   for (const g of games) {
-    const ms = g.me.moveStats;
+    if (side === "opp" && g.selfMatch) continue;
+    const ms = g[side].moveStats;
     if (!ms || !hasFullStats(g.rec)) continue;
     covered++;
     const attemptsAvailable = hasMoveAttemptStats(g, ms);
@@ -1031,6 +1069,44 @@ export function moveTable(games: ResolvedGame[]): { rows: MoveRow[]; covered: nu
     })
     .sort((a, b) => b.damage - a.damage);
   return { rows, covered };
+}
+
+export function opponentMoveLeaders(rows: readonly MoveRow[]) {
+  const openings = new Map<string, { label: string; count: number; share: number }>();
+  for (const row of rows) {
+    if (row.openings === 0) continue;
+    // Slippi records the first damaging hit, so throws and pummels indicate
+    // grab follow-ups. Standalone grabs and the exact initiating grab are unknown.
+    const grab = ["pummel", "fthrow", "bthrow", "uthrow", "dthrow"].includes(row.key);
+    const key = grab ? "grab" : row.key;
+    const entry = openings.get(key) ?? { label: grab ? "Grab follow-ups" : row.label, count: 0, share: 0 };
+    entry.count += row.openings;
+    entry.share += row.openingShare ?? 0;
+    openings.set(key, entry);
+  }
+  const byCount = (a: { count: number; label: string }, b: { count: number; label: string }) =>
+    b.count - a.count || a.label.localeCompare(b.label);
+  return {
+    openings: [...openings.values()].sort(byCount).slice(0, 2),
+    finishers: rows.filter(row => row.kills > 0).map(row => ({
+      label: row.label, count: row.kills, share: row.killShare, avgDeathPct: row.avgKillPct,
+    })).sort(byCount).slice(0, 2),
+  };
+}
+
+/** Break down the existing recent window without blending different characters' moves. */
+export function opponentMoveScouting(recentGames: readonly ResolvedGame[]) {
+  const groups = new Map<number, ResolvedGame[]>();
+  for (const game of recentGames) {
+    if (game.selfMatch) continue;
+    const id = game.opp.characterId;
+    if (!groups.has(id)) groups.set(id, []);
+    groups.get(id)!.push(game);
+  }
+  return [...groups].map(([characterId, games]) => {
+    const { rows, covered } = moveTable(games, "opp");
+    return { characterId, games: games.length, covered, ...opponentMoveLeaders(rows) };
+  }).sort((a, b) => b.games - a.games || a.characterId - b.characterId);
 }
 
 /** One column of the move table, as a key the chart's metric picker passes back. */
@@ -1117,7 +1193,7 @@ function moveSlices(
   out.fill(0);
   let gameCount = 0, allDamage = 0, allKills = 0;
   const ms = g[side].moveStats;
-  if (ms && hasFullStats(g.rec)) {
+  if (ms && hasFullStats(g.rec) && (side !== "opp" || !g.selfMatch)) {
     gameCount = 1;
     const attemptsAvailable = hasMoveAttemptStats(g, ms);
     for (const idStr in ms) {

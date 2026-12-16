@@ -255,6 +255,52 @@ try {
       }
     }
   }
+
+  const firstFox = record(40, { 11: move({ landed: 1, kills: 1, killPctSum: 20 }) });
+  firstFox.players[1].characterId = 2;
+  firstFox.players[1].moveStats = {
+    52: move({ landed: 2, damage: 5, openings: 2 }),
+    56: move({ landed: 3, damage: 10, openings: 3 }),
+    21: move({ landed: 1, damage: 2, kills: 1, killPctSum: 140 }),
+  };
+  const secondFox = record(41, { 11: move({ landed: 3, kills: 3, killPctSum: 300 }) });
+  secondFox.players[1].characterId = 2;
+  secondFox.players[1].moveStats = { 21: move({ landed: 2, damage: 40, kills: 2, killPctSum: 200, openings: 2 }) };
+  const luigi = record(42, {});
+  luigi.players[1].characterId = 7;
+  luigi.players[1].moveStats = { 21: move({ landed: 1, damage: 30, kills: 1, killPctSum: 80 }) };
+  const previewFox = record(43, {}, "preview");
+  previewFox.players[1].characterId = 2;
+  previewFox.players[1].moveStats = firstFox.players[1].moveStats;
+  const alt = record(44, firstFox.players[0].moveStats);
+  alt.players[1].characterId = 2;
+  alt.players[1].connectCode = "ALT#3";
+  alt.players[1].moveStats = firstFox.players[1].moveStats;
+  const scoutingGames = stats.resolveGames([firstFox, secondFox, luigi, previewFox, alt], new Set(["LOCAL#1", "ALT#3"]));
+  const [foxScout, luigiScout] = stats.opponentMoveScouting(scoutingGames);
+  assert.equal(foxScout.games, 3, "a self-match cannot contribute to scouting");
+  assert.equal(foxScout.covered, 2, "a header-only replay cannot measure opponent moves");
+  assert.deepEqual(foxScout.openings.map(({ label, count }) => [label, count]), [["Grab follow-ups", 5], ["Down B", 2]]);
+  close(foxScout.openings[0].share, 5 / 7, "grab follow-ups share covers all recorded openings");
+  close(foxScout.finishers[0].avgDeathPct, 340 / 3, "Fox's Down B remains separate from Luigi's");
+  assert.equal(luigiScout.finishers[0].avgDeathPct, 80);
+  const vsFox = scoutingGames.filter(game => game.opp.characterId === 2);
+  const foxTable = stats.moveTable(vsFox, "opp");
+  for (const row of foxTable.rows) for (const metric of metricKeys) {
+    close(stats.moveMetricSeriesMany(vsFox, [row.key], metric, stats.ROLLING_WINDOW, 2, "opp").at(-1).values[0],
+      tableValue(row, metric, foxTable.covered), `opponent ${row.key}/${metric}: table and trend use the same side and coverage`);
+  }
+  const stockTiming = stats.stockTimingSummary(vsFox);
+  assert.equal(stockTiming.kos, 4);
+  assert.equal(stockTiming.deaths, 3);
+  close(stockTiming.avgKoPct, 80, "KO percent is weighted by stocks, not games");
+  close(stockTiming.avgDeathPct, 340 / 3, "death percent uses the opponent's stock data");
+  close(stockTiming.difference, 340 / 3 - 80, "difference is in percentage points");
+  const stockCells = stats.matchupMatrix(scoutingGames).cells;
+  assert.deepEqual(stockCells.get("20:2").stockTiming, stockTiming, "the matchup uses the same definition as the KPI");
+  assert.equal(stockCells.get("20:7").stockTiming.avgKoPct, null, "missing KO sample is not zero percent");
+  assert.equal(stockCells.get("20:7").stockTiming.difference, null, "difference needs samples from both sides");
+
   const rollingWhiff = stats.moveMetricSeries(attemptGames, "down-b", "whiffedPerGame", 2);
   for (let index = 0; index < rollingWhiff.length; index++) {
     const window = stats.moveTable(attemptGames.slice(Math.max(0, index - 1), index + 1));
