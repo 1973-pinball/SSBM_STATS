@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
 
 const server = await createServer({ configFile: false, envDir: false,
@@ -59,7 +61,25 @@ try {
   assert.deepEqual(card.secondaryChar, { id: 2, games: 2 });
   assert.equal(statCardData(applyFilters(cardGames, { ...DEFAULT_FILTERS, myCharacter: 9 })).secondaryChar, null, "one-character view has no invented secondary");
   assert.equal(statCardData([]).secondaryChar, null);
-  console.log("Custom date ranges and player-card secondary verified.");
+  const { FilterBar } = await server.ssrLoadModule("/src/components/FilterBar.tsx");
+  const teamGames = [2, 20, 15, 15, 15].map((character, i) => asTeam(makeGame(`team-${i}`, null, character)));
+  const characterOptions = (format) => {
+    const markup = renderToStaticMarkup(createElement(FilterBar, {
+      filters: { ...DEFAULT_FILTERS, format },
+      setFilters() {},
+      games: cardGames,
+      teamGames,
+      hasTeamGames: true,
+      accounts: [],
+      cpuGameCount: 0,
+    }));
+    const select = markup.match(/<label>\s*Your character\s*<select[^>]*>([\s\S]*?)<\/select>/)?.[1];
+    assert.ok(select, "Your character dropdown renders");
+    return Array.from(select.matchAll(/<option[^>]*>([^<]*)<\/option>/g), match => match[1]);
+  };
+  assert.deepEqual(characterOptions("singles"), ["Any character", "Marth", "Fox", "Jigglypuff"]);
+  assert.deepEqual(characterOptions("teams"), ["Any character", "Jigglypuff", "Falco", "Fox"]);
+  console.log("Custom date ranges, player-card secondary, and character dropdown order verified.");
 } finally {
   if (previousTimezone === undefined) delete process.env.TZ;
   else process.env.TZ = previousTimezone;
