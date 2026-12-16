@@ -595,7 +595,7 @@ function addStockTiming(totals: StockTimingCounts, game: ResolvedGame) {
 function summarizeStockTiming({ kos, koPctSum, deaths, deathPctSum }: StockTimingCounts) {
   const avgKoPct = kos > 0 ? koPctSum / kos : null;
   const avgDeathPct = deaths > 0 ? deathPctSum / deaths : null;
-  return { kos, deaths, avgKoPct, avgDeathPct, difference: avgKoPct === null || avgDeathPct === null ? null : avgDeathPct - avgKoPct };
+  return { kos, deaths, avgKoPct, avgDeathPct, difference: avgKoPct === null || avgDeathPct === null ? null : avgKoPct - avgDeathPct };
 }
 
 /** Pool stock events rather than giving a game with one KO the same weight as a game with four. */

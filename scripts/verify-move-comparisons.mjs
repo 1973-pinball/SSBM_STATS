@@ -295,7 +295,7 @@ try {
   assert.equal(stockTiming.deaths, 3);
   close(stockTiming.avgKoPct, 80, "KO percent is weighted by stocks, not games");
   close(stockTiming.avgDeathPct, 340 / 3, "death percent uses the opponent's stock data");
-  close(stockTiming.difference, 340 / 3 - 80, "difference is in percentage points");
+  close(stockTiming.difference, 80 - 340 / 3, "average KO percent minus average death percent, in percentage points");
   const stockCells = stats.matchupMatrix(scoutingGames).cells;
   assert.deepEqual(stockCells.get("20:2").stockTiming, stockTiming, "the matchup uses the same definition as the KPI");
   assert.equal(stockCells.get("20:7").stockTiming.avgKoPct, null, "missing KO sample is not zero percent");
