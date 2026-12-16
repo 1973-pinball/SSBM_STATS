@@ -60,6 +60,21 @@ test("public translation retains DQs for bracket structure and excludes them fro
   assert.ok(flagged.sets[0].exclusionReasons.includes("dq"));
 });
 
+test("historical imports can exclude exhibition groups and their seeds", async () => {
+  const data = fixture();
+  const source = data[eventResource];
+  source.phase.push({ ...source.phase[0], id: 4, name: "Salmon Ladder", isExhibition: true });
+  source.groups.push({ ...source.groups[0], id: 5, phaseId: 4 });
+  source.seeds.push({ ...source.seeds[0], id: 32, phaseId: 4, phaseGroupId: 5 });
+
+  const bundle = await downloadPublicEvent(fakeClient(data), 1, { includeExhibitions: false });
+  assert.deepEqual(bundle.event.phases.map(({ id }) => id), [2]);
+  assert.deepEqual(bundle.seeds.map(({ id }) => id), [30, 31]);
+  assert.equal(normalizeEvents([bundle]).sets[0].eligible, true);
+  assert.equal(bundle.provenance.publicSourceAudit.fetchedPhaseGroups, 1);
+  assert.deepEqual(bundle.provenance.publicSourceAudit.excludedExhibitions, [{ id: 4, name: "Salmon Ladder" }]);
+});
+
 test("public source rejects incomplete group and seed coverage, foreign sets, and conflicting identity evidence", async () => {
   for (const [mutate, expected] of [
     [(data) => { data[eventResource].phase[0].groupCount = 2; }, /group count mismatch/],
