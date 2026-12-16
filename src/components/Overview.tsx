@@ -11,7 +11,7 @@ import { Kpi } from "./Kpi";
 import { ShareCard } from "./ShareCard";
 import { RecordsCard } from "./RecordsCard";
 import { axisStyle, tooltipStyle, gridStyle, dayTick } from "./chartStyle";
-import { activateOnKey } from "../lib/a11y";
+import "./AnalyticsTable.css";
 
 interface Props {
   games: ResolvedGame[]; // filtered
@@ -30,6 +30,7 @@ export function Overview({
   const stats = useMemo(() => overview(games, allGames, filters), [games, allGames, filters]);
   const rolling = useMemo(() => rollingWinRate(games), [games]);
   const chars = useMemo(() => byMyCharacter(games), [games]);
+  const main = chars[0];
   const weeks = useMemo(() => gamesPerWeek(games), [games]);
   // Mode breakdown ignores the mode filter itself so all sections stay visible.
   const modes = useMemo(
@@ -61,130 +62,18 @@ export function Overview({
 
   return (
     <>
-      <div className="kpi-strip">
+      <div className="kpi-strip overview-kpis">
         <Kpi label="Games" value={int(stats.games)} />
         <Kpi
           label="Win rate"
           value={pct(stats.winRate)}
+          context={`${int(stats.wins)} W · ${int(stats.losses)} L`}
           delta={delta !== null ? `${delta >= 0 ? "+" : ""}${delta.toFixed(1)} pts vs prior` : undefined}
           deltaDir={delta === null ? undefined : delta >= 0 ? "up" : "down"}
         />
-        <Kpi label="Record" value={`${stats.wins}–${stats.losses}`} />
-        <Kpi label="Total kills" value={int(stats.totalKills)} />
         <Kpi label="Kills / game" value={num(stats.killsPerGame, 2)} />
-        <Kpi label="Deaths / game" value={num(stats.deathsPerGame, 2)} />
-        <Kpi label="Damage / game" value={int(stats.damagePerGame)} />
-        <Kpi label="Avg length" value={duration(stats.avgGameSeconds)} />
-        <Kpi
-          label="Streak"
-          value={stats.currentStreak ? `${stats.currentStreak.kind}${stats.currentStreak.length}` : "—"}
-          accent={stats.currentStreak && stats.currentStreak.kind === "W" && stats.currentStreak.length >= 5 ? "gold" : undefined}
-        />
+        <Kpi label="Most played" value={main ? charName(main.characterId) : "—"} context={main && `${int(main.games)} games`} />
         <Kpi label="Hours played" value={hoursLabel(hours)} />
-      </div>
-
-      <ShareCard games={games} teamGames={teamGames} />
-
-      {/* Only meaningful with more than one account, and only once the filtered
-          window actually contains two — a 30-day view of a dormant alt would
-          otherwise render a one-row table that explains nothing. */}
-      {accounts.length > 1 && accountRows.length > 1 && (
-        <div className="panel">
-          <h2>By account</h2>
-          <table>
-            <thead>
-              <tr>
-                <th>Account</th>
-                <th className="data">Games</th>
-                <th className="data">W–L</th>
-                <th className="data">Win rate</th>
-                <th className="data">Kills / game</th>
-                <th className="data">Deaths / game</th>
-                <th>Most played</th>
-                <th className="data">Last played</th>
-              </tr>
-            </thead>
-            <tbody>
-              {accountRows.map((row) => (
-                <tr
-                  key={row.code}
-                  className="clickable"
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`Filter to ${codeLabel(accounts, row.code)}`}
-                  style={filters.accountCode === row.code ? { background: "var(--panel-2)" } : undefined}
-                  onClick={() => onSelectAccount(filters.accountCode === row.code ? null : row.code)}
-                  onKeyDown={(e) => activateOnKey(e, () => onSelectAccount(filters.accountCode === row.code ? null : row.code))}
-                >
-                  <td>{codeLabel(accounts, row.code)}</td>
-                  <td className="data">{row.games.toLocaleString()}</td>
-                  <td className="data">
-                    <span className="up">{row.wins}</span>–<span className="down">{row.losses}</span>
-                  </td>
-                  <td className="data" style={{ color: winRateColor(row.winRate) }}>{pct(row.winRate)}</td>
-                  <td className="data">{num(row.killsPerGame, 2)}</td>
-                  <td className="data">{num(row.deathsPerGame, 2)}</td>
-                  <td>{row.topCharacter === null ? "—" : charName(row.topCharacter)}</td>
-                  <td className="data">{shortDate(row.lastPlayed)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="hint">
-            Every other panel pools these accounts together. Click a row to scope the dashboard to one; click it
-            again to go back to all.
-          </div>
-        </div>
-      )}
-
-      <div className="panel">
-        <h2>By mode</h2>
-        <table>
-          <thead>
-            <tr>
-              <th>Mode</th>
-              <th className="data">Games</th>
-              <th className="data">W–L</th>
-              <th className="data">Win rate</th>
-              <th className="data">Kills / game</th>
-              <th className="data">Deaths / game</th>
-              <th className="data">Avg length</th>
-            </tr>
-          </thead>
-          <tbody>
-            {modes.map((row) => {
-              const active = row.mode === "overall"
-                ? filters.gameTypes === null
-                : filters.gameTypes?.includes(row.mode) ?? false;
-              const modeSelection: GameType[] | null = row.mode === "overall" ? null : [row.mode];
-              return (
-                <tr
-                  key={row.mode}
-                  className="clickable"
-                  role="button"
-                  tabIndex={0}
-                  aria-label={row.mode === "overall" ? "Clear mode filter" : `Filter to ${row.mode}`}
-                  style={active ? { background: "var(--panel-2)" } : undefined}
-                  onClick={() => onSelectMode(modeSelection)}
-                  onKeyDown={(e) => activateOnKey(e, () => onSelectMode(modeSelection))}
-                >
-                  <td style={{ fontWeight: row.mode === "overall" ? 600 : 400, textTransform: "capitalize" }}>
-                    {row.mode}
-                  </td>
-                  <td className="data">{row.games.toLocaleString()}</td>
-                  <td className="data">
-                    <span className="up">{row.wins}</span>–<span className="down">{row.losses}</span>
-                  </td>
-                  <td className="data" style={{ color: winRateColor(row.winRate) }}>{pct(row.winRate)}</td>
-                  <td className="data">{num(row.killsPerGame, 2)}</td>
-                  <td className="data">{num(row.deathsPerGame, 2)}</td>
-                  <td className="data">{duration(row.avgGameSeconds)}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        <div className="hint">Click a row to scope the whole dashboard to that mode; "overall" clears it.</div>
       </div>
 
       <div className="grid-2">
@@ -269,6 +158,123 @@ export function Overview({
         </div>
       </div>
 
+      <details className="panel overview-more-stats">
+        <summary>More stats</summary>
+        <div className="kpi-strip overview-kpis">
+          <Kpi label="Total kills" value={int(stats.totalKills)} />
+          <Kpi label="Deaths / game" value={num(stats.deathsPerGame, 2)} />
+          <Kpi label="Damage / game" value={int(stats.damagePerGame)} />
+          <Kpi label="Avg length" value={duration(stats.avgGameSeconds)} />
+          <Kpi
+            label="Streak"
+            value={stats.currentStreak ? `${stats.currentStreak.kind}${stats.currentStreak.length}` : "—"}
+            accent={stats.currentStreak && stats.currentStreak.kind === "W" && stats.currentStreak.length >= 5 ? "gold" : undefined}
+          />
+        </div>
+      </details>
+
+      {/* Only meaningful with more than one account, and only once the filtered
+          window actually contains two — a 30-day view of a dormant alt would
+          otherwise render a one-row table that explains nothing. */}
+      {accounts.length > 1 && accountRows.length > 1 && (
+        <div className="panel">
+          <h2>By account</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Account</th>
+                <th className="data">Games</th>
+                <th className="data">W–L</th>
+                <th className="data">Win rate</th>
+                <th className="data">Kills / game</th>
+                <th className="data">Deaths / game</th>
+                <th>Most played</th>
+                <th className="data">Last played</th>
+              </tr>
+            </thead>
+            <tbody>
+              {accountRows.map((row) => (
+                <tr
+                  key={row.code}
+                  style={filters.accountCode === row.code ? { background: "var(--panel-2)" } : undefined}
+                >
+                  <th scope="row" className="analytics-row-heading">
+                    <button
+                      className="analytics-row-action"
+                      aria-label={`Filter to ${codeLabel(accounts, row.code)}`}
+                      aria-pressed={filters.accountCode === row.code}
+                      onClick={() => onSelectAccount(filters.accountCode === row.code ? null : row.code)}
+                    >{codeLabel(accounts, row.code)}</button>
+                  </th>
+                  <td className="data">{row.games.toLocaleString()}</td>
+                  <td className="data">
+                    <span className="up">{row.wins}</span>–<span className="down">{row.losses}</span>
+                  </td>
+                  <td className="data" style={{ color: winRateColor(row.winRate) }}>{pct(row.winRate)}</td>
+                  <td className="data">{num(row.killsPerGame, 2)}</td>
+                  <td className="data">{num(row.deathsPerGame, 2)}</td>
+                  <td>{row.topCharacter === null ? "—" : charName(row.topCharacter)}</td>
+                  <td className="data">{shortDate(row.lastPlayed)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <div className="hint">
+            Select an account to filter the dashboard. Select it again to show all accounts.
+          </div>
+        </div>
+      )}
+
+      <div className="panel">
+        <h2>By mode</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Mode</th>
+              <th className="data">Games</th>
+              <th className="data">W–L</th>
+              <th className="data">Win rate</th>
+              <th className="data">Kills / game</th>
+              <th className="data">Deaths / game</th>
+              <th className="data">Avg length</th>
+            </tr>
+          </thead>
+          <tbody>
+            {modes.map((row) => {
+              const active = row.mode === "overall"
+                ? filters.gameTypes === null
+                : filters.gameTypes?.includes(row.mode) ?? false;
+              const modeSelection: GameType[] | null = row.mode === "overall" ? null : [row.mode];
+              return (
+                <tr
+                  key={row.mode}
+                  style={active ? { background: "var(--panel-2)" } : undefined}
+                >
+                  <th scope="row" className="analytics-row-heading">
+                    <button
+                      className="analytics-row-action"
+                      aria-label={row.mode === "overall" ? "Clear mode filter" : `Filter to ${row.mode}`}
+                      aria-pressed={active}
+                      style={{ textTransform: "capitalize" }}
+                      onClick={() => onSelectMode(modeSelection)}
+                    >{row.mode}</button>
+                  </th>
+                  <td className="data">{row.games.toLocaleString()}</td>
+                  <td className="data">
+                    <span className="up">{row.wins}</span>–<span className="down">{row.losses}</span>
+                  </td>
+                  <td className="data" style={{ color: winRateColor(row.winRate) }}>{pct(row.winRate)}</td>
+                  <td className="data">{num(row.killsPerGame, 2)}</td>
+                  <td className="data">{num(row.deathsPerGame, 2)}</td>
+                  <td className="data">{duration(row.avgGameSeconds)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        <div className="hint">Select a mode to filter the dashboard. Overall clears the mode filter.</div>
+      </div>
+
       <div className="panel">
         <h2>By my character</h2>
         <table>
@@ -287,16 +293,15 @@ export function Overview({
           </thead>
           <tbody>
             {chars.map((row) => (
-              <tr
-                key={row.characterId}
-                className="clickable"
-                role="button"
-                tabIndex={0}
-                aria-label={`Filter to ${charName(row.characterId)}`}
-                onClick={() => onSelectMyCharacter(row.characterId)}
-                onKeyDown={(e) => activateOnKey(e, () => onSelectMyCharacter(row.characterId))}
-              >
-                <td>{charName(row.characterId)}</td>
+              <tr key={row.characterId}>
+                <th scope="row" className="analytics-row-heading">
+                  <button
+                    className="analytics-row-action"
+                    aria-label={`Filter to ${charName(row.characterId)}`}
+                    aria-pressed={filters.myCharacter === row.characterId}
+                    onClick={() => onSelectMyCharacter(row.characterId)}
+                  >{charName(row.characterId)}</button>
+                </th>
                 <td className="data">{row.games.toLocaleString()}</td>
                 <td className="data">{pct(row.games / stats.games)}</td>
                 <td className="data">
@@ -321,15 +326,12 @@ export function Overview({
           </tbody>
         </table>
         <div className="hint">
-          Click a row to filter the whole dashboard to that character. L-cancel here is your whole history in the
-          current filter — no recency window — so it compares like for like across characters, unlike the player card
-          and Execution tab, which both cover only your most recent games. Hover for attempt counts; rows under 100
-          attempts are faded.
+          Select a character to filter the dashboard. L-cancel rates cover the whole filtered history. Rows with fewer than
+          100 attempts are faded.
         </div>
       </div>
 
-      {/* Personal bests close the tab out. This was the Records tab; as a card
-          it is one thing to share rather than a grid of loose panels. */}
+      <ShareCard games={games} teamGames={teamGames} />
       <RecordsCard games={games} teamGames={teamGames} />
     </>
   );

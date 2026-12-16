@@ -22,7 +22,7 @@ const server = await createServer({
       if (id.endsWith("/src/components/ArchiveCommunityBenchmark.tsx")) {
         return `${source}\nexport { archiveMoveMetric as testLegacyArchiveMoveMetric, formatCommunityMove as testLegacyCommunityMove };\n`;
       }
-      if (id.endsWith("/src/components/Views.tsx")) {
+      if (id.endsWith("/src/components/ExecutionMoves.tsx")) {
         return `${source}\nexport { MoveMetricChart as TestMoveMetricChart, hasOpponentMoveMetric as testHasOpponentMoveMetric };\n`;
       }
     },
@@ -447,7 +447,7 @@ try {
     games: specialGames, characterId: 20, lookbackGames: 150, communityRows: [],
   }));
   for (const key of specialKeys) assert.match(allSpecialMarkup, new RegExp(`>${moveGroup(specialMoveId(key)).label}</td>`), `${key}: Atlas keeps attempted specials visible`);
-  const { TestMoveMetricChart, testHasOpponentMoveMetric } = await server.ssrLoadModule("/src/components/Views.tsx");
+  const { TestMoveMetricChart, testHasOpponentMoveMetric } = await server.ssrLoadModule("/src/components/ExecutionMoves.tsx");
   const opponentSpecialGames = specialGames.map((game) => ({ ...game, opp: game.me }));
   for (const key of specialKeys) {
     assert.equal(testHasOpponentMoveMetric(opponentSpecialGames, new Set([key]), "attemptsPerGame"), true, `${key}: opponent attempt trend is available`);

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 import type { ResolvedTeamGame } from "../lib/types";
 import {
@@ -9,7 +9,8 @@ import { pct, num, int, duration, shortDate, winRateColor } from "../lib/format"
 import { charName, stageName } from "../lib/melee";
 import { Kpi } from "./Kpi";
 import { axisStyle, tooltipStyle, gridStyle, dayTick } from "./chartStyle";
-import { activateOnKey, moveTabFocus } from "../lib/a11y";
+import { moveTabFocus } from "../lib/a11y";
+import { MatrixScroll } from "./AnalyticsTable";
 
 interface Props {
   games: ResolvedTeamGame[]; // filtered
@@ -19,6 +20,7 @@ interface Props {
 /** Win rate is the team's, not yours — in 2v2 there is no individual result. */
 export function Teams({ games, onSelectTeammate }: Props) {
   const [tab, setTab] = useState<"overview" | "damage">("overview");
+  const id = useId();
 
   if (games.length === 0) {
     return <div className="empty-note">No 2v2 games match the current filters.</div>;
@@ -26,19 +28,20 @@ export function Teams({ games, onSelectTeammate }: Props) {
 
   return (
     <>
-      <div className="tabs" role="tablist">
-        <button role="tab" tabIndex={tab === "overview" ? 0 : -1} aria-selected={tab === "overview"} className={tab === "overview" ? "active" : ""} onKeyDown={moveTabFocus} onClick={() => setTab("overview")}>
+      <div className="tabs" role="tablist" aria-label="Teams">
+        <button type="button" role="tab" id={`${id}-overview-tab`} aria-controls={`${id}-overview-panel`} tabIndex={tab === "overview" ? 0 : -1} aria-selected={tab === "overview"} className={tab === "overview" ? "active" : ""} onKeyDown={moveTabFocus} onClick={() => setTab("overview")}>
           Overview
         </button>
-        <button role="tab" tabIndex={tab === "damage" ? 0 : -1} aria-selected={tab === "damage"} className={tab === "damage" ? "active" : ""} onKeyDown={moveTabFocus} onClick={() => setTab("damage")}>
+        <button type="button" role="tab" id={`${id}-damage-tab`} aria-controls={`${id}-damage-panel`} tabIndex={tab === "damage" ? 0 : -1} aria-selected={tab === "damage"} className={tab === "damage" ? "active" : ""} onKeyDown={moveTabFocus} onClick={() => setTab("damage")}>
           Damage &amp; FF
         </button>
       </div>
-      {tab === "overview" ? (
-        <OverviewTab games={games} onSelectTeammate={onSelectTeammate} />
-      ) : (
-        <DamageTab games={games} onSelectTeammate={onSelectTeammate} />
-      )}
+      <div role="tabpanel" id={`${id}-overview-panel`} aria-labelledby={`${id}-overview-tab`} hidden={tab !== "overview"}>
+        {tab === "overview" && <OverviewTab games={games} onSelectTeammate={onSelectTeammate} />}
+      </div>
+      <div role="tabpanel" id={`${id}-damage-panel`} aria-labelledby={`${id}-damage-tab`} hidden={tab !== "damage"}>
+        {tab === "damage" && <DamageTab games={games} onSelectTeammate={onSelectTeammate} />}
+      </div>
     </>
   );
 }
@@ -69,6 +72,7 @@ function OverviewTab({ games, onSelectTeammate }: Props) {
 
       <div className="panel">
         <h2>By teammate</h2>
+        <MatrixScroll label="Team performance by teammate">
         <table>
           <thead>
             <tr>
@@ -84,8 +88,10 @@ function OverviewTab({ games, onSelectTeammate }: Props) {
           </thead>
           <tbody>
             {mates.slice(0, 100).map((r) => (
-              <tr key={r.code} className="clickable" role="button" tabIndex={0} aria-label={`Filter to teammate ${r.code}`} onClick={() => onSelectTeammate(r.code)} onKeyDown={(e) => activateOnKey(e, () => onSelectTeammate(r.code))}>
-                <td style={{ fontFamily: "var(--font-data)" }}>{r.code}</td>
+              <tr key={r.code}>
+                <th scope="row" className="analytics-row-heading">
+                  <button type="button" className="analytics-row-action" aria-label={`Filter to teammate ${r.code}`} onClick={() => onSelectTeammate(r.code)}>{r.code}</button>
+                </th>
                 <td>{r.displayName ?? "—"}</td>
                 <td>{charName(r.topCharacter)}</td>
                 <td className="data">{r.games.toLocaleString()}</td>
@@ -99,12 +105,13 @@ function OverviewTab({ games, onSelectTeammate }: Props) {
             ))}
           </tbody>
         </table>
+        </MatrixScroll>
         {mates.length === 0 ? (
           <div className="hint">No teammates with connect codes — offline doubles don't record them.</div>
         ) : (
           <div className="hint">
-            Stocks taken is the duo's combined count — the Damage &amp; FF tab has the per-player split. Click a row to
-            filter to that teammate.
+            Stocks taken is the duo's combined count. The Damage &amp; FF tab has the per-player split.
+            Select a teammate code to filter.
           </div>
         )}
       </div>
@@ -265,6 +272,7 @@ function DamageTab({ games, onSelectTeammate }: Props) {
 
       <div className="panel">
         <h2>By teammate</h2>
+        <MatrixScroll label="Damage and friendly fire by teammate">
         <table>
           <thead>
             <tr>
@@ -283,8 +291,10 @@ function DamageTab({ games, onSelectTeammate }: Props) {
           </thead>
           <tbody>
             {mates.slice(0, 100).map((r) => (
-              <tr key={r.code} className="clickable" role="button" tabIndex={0} aria-label={`Filter to teammate ${r.code}`} onClick={() => onSelectTeammate(r.code)} onKeyDown={(e) => activateOnKey(e, () => onSelectTeammate(r.code))}>
-                <td style={{ fontFamily: "var(--font-data)" }}>{r.code}</td>
+              <tr key={r.code}>
+                <th scope="row" className="analytics-row-heading">
+                  <button type="button" className="analytics-row-action" aria-label={`Filter to teammate ${r.code}`} onClick={() => onSelectTeammate(r.code)}>{r.code}</button>
+                </th>
                 <td>{r.displayName ?? "—"}</td>
                 <td className="data">{r.games.toLocaleString()}</td>
                 <td className="data">{int(r.myDmgPerGame)}</td>
@@ -301,9 +311,10 @@ function DamageTab({ games, onSelectTeammate }: Props) {
             ))}
           </tbody>
         </table>
+        </MatrixScroll>
         <div className="hint">
           Damage and kills are per-game averages against the enemy team; FF columns are friendly-fire damage per game.
-          FF kills are totals. Click a row to filter to that teammate.
+          FF kills are totals. Select a teammate code to filter.
         </div>
       </div>
 
@@ -337,7 +348,7 @@ function DamageTab({ games, onSelectTeammate }: Props) {
         </table>
         <div className="hint">
           "Teammate" aggregates whoever you queued with under the current filters — scope to one partner via the
-          teammate filter or by clicking a row above. Damage attribution uses each victim's last-hit-by, the same
+          teammate filter or by selecting a code above. Damage attribution uses each victim's last-hit-by, the same
           convention as other Slippi tools; self-destructs credit no one.
         </div>
       </div>

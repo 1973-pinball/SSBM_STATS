@@ -122,15 +122,7 @@ export function Community({ games, isDemo, onOpenAccount }: Props) {
   return (
     <>
       <div className="panel community-warmup community-preview-progress">
-          <div className="eyebrow">Community Lab · SSBMStats Community growth</div>
-          <h2>See the community sample grow</h2>
-          <p>
-            Each SSBMStats Community breakdown needs at least {displaySnapshot.minPlayers} unique players and {displaySnapshot.minGames} distinct games,
-            including opponents. Players are identified by connect code; contributor counts are informational.
-            Opt-in contributions, historical Diamond Slippi and Master Slippi recordings, Tournament, and Pro Tournament remain separate comparison samples. Ranked source labels do not establish current rank or season.
-            {" "}Each unique contributed singles game supplies two player samples, one for each character.
-            Duplicate uploads count once; opponents do not increase the contributor count.
-          </p>
+          <h2>Community sample</h2>
           <div
             className="community-progress"
             aria-label={`${displaySnapshot.contributorCount} of ${nextMilestone} contributors toward the next milestone`}
@@ -144,8 +136,17 @@ export function Community({ games, isDemo, onOpenAccount }: Props) {
               <b>{archiveGames === null ? "—" : archiveGames.toLocaleString()}</b> historical games
               {archivePlayerGames === null ? null : <> ({archivePlayerGames.toLocaleString()} player-games)</>}
             </div>
-            <button className="primary" onClick={onOpenAccount}>Review contribution settings</button>
+            <button className="ghost" onClick={onOpenAccount}>Contribution settings</button>
           </div>
+          <details className="community-sample-method">
+            <summary>How the samples are counted</summary>
+            <p>
+              Each published breakdown needs at least {displaySnapshot.minPlayers} unique connect codes and {displaySnapshot.minGames} distinct games.
+              Each opt-in singles game counts once and supplies two player samples. Games can include non-contributing opponents.
+              Historical Diamond Slippi, Master Slippi, Tournament, and Pro Tournament samples are reported separately.
+              Ranked labels describe the historical sample.
+            </p>
+          </details>
           {error && <div className="error-note" role="alert">{error}</div>}
       </div>
 
@@ -154,8 +155,6 @@ export function Community({ games, isDemo, onOpenAccount }: Props) {
         <p className="hint">
           Published medians across {overallBenchmark.contributors.toLocaleString()} contributors · all opponents and all history ·
           approximately {overallBenchmark.games.toLocaleString()} player samples · updated {shortDate(displaySnapshot.refreshedAt)}.
-          Each contributor has equal weight. {overallBenchmark.players === undefined ? "" : `Approximately ${overallBenchmark.players.toLocaleString()} unique players are represented. `}
-          Character and matchup breakdowns qualify separately.
         </p>
         <div className="kpi-strip">
           <Kpi label="L-cancel success" value={pct(overallBenchmark.lCancel === null ? null : overallBenchmark.lCancel.p50 / 100)} />
@@ -163,6 +162,13 @@ export function Community({ games, isDemo, onOpenAccount }: Props) {
           <Kpi label="Damage / opening" value={num(overallBenchmark.damagePerOpening?.p50 ?? null)} />
           <Kpi label="Inputs / min" value={num(overallBenchmark.inputsPerMinute?.p50 ?? null)} />
         </div>
+        <details className="community-sample-method">
+          <summary>How these medians are calculated</summary>
+          <p className="hint">
+            Each contributor has equal weight. {overallBenchmark.players === undefined ? "" : `Approximately ${overallBenchmark.players.toLocaleString()} unique players are represented. `}
+            Character and matchup breakdowns qualify for publication separately.
+          </p>
+        </details>
       </section>}
 
       <div className="tabs community-tabs" role="tablist" aria-label="Community views">

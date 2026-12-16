@@ -1,3 +1,4 @@
+/// <reference lib="webworker" />
 import { defineConfig, type Connect, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from '@unplugin-pwa/vite'
@@ -118,18 +119,13 @@ export default defineConfig({
           },
         ],
       },
-      // The lazy experimental interaction reference contains exact matchup /
-      // stage counters (~2.7 MB before transfer compression). Keep it available
-      // offline alongside the other Execution data.
-      maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       generateSW: {
         // Keep this explicit because injectRegister is disabled; already-open
         // tabs need the new worker to take control before App can reload.
         skipWaiting: true,
         clientsClaim: true,
         cleanupOutdatedCaches: true,
-        // Precache every build asset (all views are lazy chunks — offline needs
-        // them all); fonts are hashed woff2 files, safe to cache immutably.
+        // Precache local replay views and their code, with public JSON fetched on demand.
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         // public/share holds the generated share images — multi-megabyte GIFs
         // plus their posters. They're for sending to other people, not for
@@ -137,6 +133,23 @@ export default defineConfig({
         // Ranked references load only the selected character's immutable shard.
         // Do not force every public cohort into the offline app installation.
         globIgnores: ['**/share/**', '**/ranked/**'],
+        runtimeCaching: [{
+          urlPattern: ({ sameOrigin, url }) => sameOrigin && /^\/assets\/(interaction-benchmarks|liquipedia-history|tournament-predictions|tournament-backtest)-[\w-]+\.json$/.test(url.pathname),
+          handler: 'CacheFirst',
+          options: {
+            cacheName: 'ssbm-public-snapshots',
+            plugins: [{
+              cacheWillUpdate: async ({ response }) => response.status === 200
+                && /^application\/json(?:\s*;|$)/i.test(response.headers.get('content-type') ?? '') ? response : null,
+              // Hashed URLs can accumulate across deployments. Keep the latest dozen downloaded snapshots.
+              cacheDidUpdate: async ({ cacheName }) => {
+                const cache = await caches.open(cacheName)
+                const entries = await cache.keys()
+                await Promise.all(entries.slice(0, -12).map(entry => cache.delete(entry)))
+              },
+            }],
+          },
+        }],
         navigateFallback: '/index.html',
         // The static pages rendered by scripts/render-seo-pages.mjs are real
         // documents at their own URLs. Without this the service worker answers
@@ -154,7 +167,7 @@ export default defineConfig({
         // since these pages are written after `vite build` and so are absent
         // from the precache manifest. Invisible to Googlebot, which registers
         // no worker; it only ever hit returning humans following a link.
-        navigateFallbackDenylist: [/^\/(about|metrics|melee-majors)(\.html)?\/?(\?|$)/, /^\/ranked\//],
+        navigateFallbackDenylist: [/^\/(about|metrics|melee-majors)(\.html)?\/?(\?|$)/, /^\/ranked\//, /^\/assets\/[^/]+\.json(\?|$)/],
       },
     }),
   ],

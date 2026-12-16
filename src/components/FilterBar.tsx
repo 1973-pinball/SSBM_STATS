@@ -1,6 +1,6 @@
 import type { Account, Filters, GameType, ResolvedGame, ResolvedTeamGame } from "../lib/types";
 import { charName, stageName } from "../lib/melee";
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { DEFAULT_FILTERS, accountLabel } from "../lib/types";
 import { customRangeError, localDay } from "../lib/stats";
 import { shortDate } from "../lib/format";
@@ -29,7 +29,8 @@ function modeSummary(modes: GameType[] | null): string {
 
 export function FilterBar({ filters, setFilters, games, teamGames, hasTeamGames, accounts, cpuGameCount }: Props) {
   const isTeams = filters.format === "teams";
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const advancedId = useId();
 
   // Option lists come from whichever format is active — offering "vs Fox" when no
   // 2v2 opponent played Fox would produce an empty dashboard with no explanation.
@@ -109,18 +110,6 @@ export function FilterBar({ filters, setFilters, games, teamGames, hasTeamGames,
     set({ gameTypes: next.length === GAME_TYPES.length ? null : next });
   };
 
-  const isDefault =
-    !filters.includeCpuGames &&
-    filters.range === "all" &&
-    filters.day === null &&
-    filters.accountCode === null &&
-    filters.myCharacter === null &&
-    filters.oppCharacter === null &&
-    filters.stageId === null &&
-    filters.opponentCode === null &&
-    filters.teammateCode === null &&
-    filters.gameTypes === null;
-
   const rangeLabels: Record<Filters["range"], string> = {
     all: "All time",
     "7d": "Last 7 days",
@@ -148,20 +137,206 @@ export function FilterBar({ filters, setFilters, games, teamGames, hasTeamGames,
   if (filters.gameTypes !== null) activeFilters.push({ key: "mode", label: selectedModeSummary, clear: () => set({ gameTypes: null }) });
 
   return (
-    <div className={`filters ${mobileOpen ? "open" : ""}`}>
-      <div className="filter-mobile-summary">
-        <button
-          className="filter-toggle"
-          aria-expanded={mobileOpen}
-          aria-controls="dashboard-filter-fields"
-          onClick={() => setMobileOpen((v) => !v)}
-        >
-          Filters{activeFilters.length ? ` (${activeFilters.length})` : ""}
-          <span aria-hidden="true">{mobileOpen ? "▲" : "▼"}</span>
-        </button>
-        <span className="filter-format-label">{isTeams ? "Teams · 2v2" : "Singles · 1v1"}</span>
+    <section className="filters" aria-label="Replay filters">
+      <div className="filter-fields">
+        {/* Only worth a control once there's more than one account to split. */}
+        {accounts.length > 1 && (
+          <label>
+            Account
+            <select value={filters.accountCode ?? ""} onChange={(e) => set({ accountCode: e.target.value || null })}>
+              <option value="">All accounts</option>
+              {accounts.map((a) => {
+                const n = opts.myCodes.get(a.code) ?? 0;
+                return (
+                  <option key={a.code} value={a.code}>
+                    {accountLabel(a)}
+                    {n > 0 ? ` — ${n.toLocaleString()}` : " — none here"}
+                  </option>
+                );
+              })}
+            </select>
+          </label>
+        )}
+        <label>
+          Range
+          {/* Disabled while a specific day is picked — the day wins (see applyFilters). */}
+          <select
+            value={filters.range}
+            disabled={filters.day !== null}
+            onChange={(e) => {
+              const range = e.target.value as Filters["range"];
+              set(range === "custom" ? {
+                range,
+                rangeStart: filters.rangeStart ?? opts.days.at(-1)?.day ?? localDay(new Date()),
+                rangeEnd: filters.rangeEnd ?? opts.days[0]?.day ?? localDay(new Date()),
+              } : { range });
+            }}
+          >
+            <option value="all">All time</option>
+            <option value="7d">Last 7 days</option>
+            <option value="14d">Last 14 days</option>
+            <option value="30d">Last 30 days</option>
+            <option value="90d">Last 90 days</option>
+            <option value="1y">Last year</option>
+            <option value="custom">Custom</option>
+          </select>
+        </label>
+        {filters.range === "custom" && <>
+          <label>
+            From
+            <input
+              type="date"
+              aria-label="Start date"
+              value={filters.rangeStart ?? ""}
+              max={filters.rangeEnd ?? undefined}
+              disabled={filters.day !== null}
+              aria-invalid={Boolean(rangeError)}
+              aria-describedby={rangeError ? "custom-range-error" : undefined}
+              onChange={(e) => set({ rangeStart: e.target.value || null })}
+            />
+          </label>
+          <label>
+            Through
+            <input
+              type="date"
+              aria-label="End date"
+              value={filters.rangeEnd ?? ""}
+              min={filters.rangeStart ?? undefined}
+              disabled={filters.day !== null}
+              aria-invalid={Boolean(rangeError)}
+              aria-describedby={rangeError ? "custom-range-error" : undefined}
+              onChange={(e) => set({ rangeEnd: e.target.value || null })}
+            />
+          </label>
+          {rangeError && <div className="filter-range-error" id="custom-range-error" role="status">{rangeError}</div>}
+        </>}
+        <label>
+          Your character
+          <select value={filters.myCharacter ?? ""} onChange={(e) => set({ myCharacter: numOrNull(e.target.value) })}>
+            <option value="">Any character</option>
+            {opts.myChars.map((c) => (
+              <option key={c} value={c}>
+                {charName(c)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          {isTeams ? "Opponent character (either)" : "Opponent character"}
+          <select value={filters.oppCharacter ?? ""} onChange={(e) => set({ oppCharacter: numOrNull(e.target.value) })}>
+            <option value="">Any character</option>
+            {opts.oppChars.map((c) => (
+              <option key={c} value={c}>
+                {charName(c)}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
-      <div className="filter-fields" id="dashboard-filter-fields">
+      <div className="filter-actions">
+        {isTeams && <span className="filter-format-label">Teams · 2v2</span>}
+        <button
+          className="ghost filter-toggle"
+          aria-expanded={advancedOpen}
+          aria-controls={advancedId}
+          onClick={() => setAdvancedOpen((open) => !open)}
+        >
+          All filters <span aria-hidden="true">{advancedOpen ? "▴" : "▾"}</span>
+        </button>
+      </div>
+      <div className="filter-fields filter-advanced" id={advancedId} hidden={!advancedOpen}>
+        {hasTeamGames && (
+          <label>
+            Format
+            {/* Format changes which games supply the filter options. Preserve the date range. */}
+            <select
+              value={filters.format}
+              onChange={(e) => setFilters({ ...DEFAULT_FILTERS, format: e.target.value as Filters["format"], range: filters.range, rangeStart: filters.rangeStart, rangeEnd: filters.rangeEnd })}
+            >
+              <option value="singles">Singles (1v1)</option>
+              <option value="teams">Teams (2v2)</option>
+            </select>
+          </label>
+        )}
+        <label>
+          Day
+          <select value={filters.day ?? ""} onChange={(e) => set({ day: e.target.value || null })}>
+            <option value="">Any day</option>
+            {opts.days.map((d) => (
+              <option key={d.day} value={d.day}>
+                {shortDate(new Date(`${d.day}T12:00:00`))} ({d.count})
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Stage
+          <select value={filters.stageId ?? ""} onChange={(e) => set({ stageId: numOrNull(e.target.value) })}>
+            <option value="">All stages</option>
+            {opts.stages.map((s) => (
+              <option key={s} value={s}>
+                {stageName(s)}
+              </option>
+            ))}
+          </select>
+        </label>
+        {isTeams && (
+          <label>
+            Teammate
+            <select value={filters.teammateCode ?? ""} onChange={(e) => set({ teammateCode: e.target.value || null })}>
+              <option value="">Anyone</option>
+              {opts.mateCodes.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        <label>
+          {isTeams ? "Opponent code (either)" : "Opponent code"}
+          <select value={filters.opponentCode ?? ""} onChange={(e) => set({ opponentCode: e.target.value || null })}>
+            <option value="">Anyone</option>
+            {opts.codes.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div className="filter-control">
+          <span>Mode</span>
+          <details className="mode-picker">
+            <summary aria-label={`Modes: ${selectedModeSummary}`}>
+              <span>{selectedModeSummary}</span>
+              <span className="mode-picker-chevron" aria-hidden="true">▾</span>
+            </summary>
+            <div className="mode-picker-menu" role="group" aria-label="Game modes">
+              <label className="mode-picker-option mode-picker-all">
+                <input
+                  type="checkbox"
+                  checked={filters.gameTypes === null}
+                  onChange={() => set({ gameTypes: null })}
+                />
+                <span>All modes</span>
+              </label>
+              {GAME_TYPES.map((mode) => {
+                const checked = selectedModes.includes(mode);
+                return (
+                  <label className="mode-picker-option" key={mode}>
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      disabled={checked && selectedModes.length === 1}
+                      onChange={() => toggleMode(mode)}
+                    />
+                    <span>{modeLabel(mode)}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </details>
+      </div>
       {(cpuGameCount > 0 || filters.includeCpuGames) && (
         <label title="Only games explicitly marked CPU are excluded. Games with unknown CPU status stay included.">
           CPU games
@@ -171,194 +346,8 @@ export function FilterBar({ filters, setFilters, games, teamGames, hasTeamGames,
           </select>
         </label>
       )}
-      {hasTeamGames && (
-        <label>
-          Format
-          {/* Separate axis from Mode: a 2v2 is also ranked/direct/offline. Switching
-              format clears the other filters, whose option lists don't carry over. */}
-          <select
-            value={filters.format}
-            onChange={(e) => setFilters({ ...DEFAULT_FILTERS, format: e.target.value as Filters["format"], range: filters.range, rangeStart: filters.rangeStart, rangeEnd: filters.rangeEnd })}
-          >
-            <option value="singles">Singles (1v1)</option>
-            <option value="teams">Teams (2v2)</option>
-          </select>
-        </label>
-      )}
-      {/* Only worth a control once there's more than one account to split. */}
-      {accounts.length > 1 && (
-        <label>
-          Account
-          <select value={filters.accountCode ?? ""} onChange={(e) => set({ accountCode: e.target.value || null })}>
-            <option value="">All accounts</option>
-            {accounts.map((a) => {
-              const n = opts.myCodes.get(a.code) ?? 0;
-              return (
-                <option key={a.code} value={a.code}>
-                  {accountLabel(a)}
-                  {n > 0 ? ` — ${n.toLocaleString()}` : " — none here"}
-                </option>
-              );
-            })}
-          </select>
-        </label>
-      )}
-      <label>
-        Range
-        {/* Disabled while a specific day is picked — the day wins (see applyFilters). */}
-        <select
-          value={filters.range}
-          disabled={filters.day !== null}
-          onChange={(e) => {
-            const range = e.target.value as Filters["range"];
-            set(range === "custom" ? {
-              range,
-              rangeStart: filters.rangeStart ?? opts.days.at(-1)?.day ?? localDay(new Date()),
-              rangeEnd: filters.rangeEnd ?? opts.days[0]?.day ?? localDay(new Date()),
-            } : { range });
-          }}
-        >
-          <option value="all">All time</option>
-          <option value="7d">Last 7 days</option>
-          <option value="14d">Last 14 days</option>
-          <option value="30d">Last 30 days</option>
-          <option value="90d">Last 90 days</option>
-          <option value="1y">Last year</option>
-          <option value="custom">Custom</option>
-        </select>
-      </label>
-      {filters.range === "custom" && <>
-        <label>
-          From
-          <input
-            type="date"
-            aria-label="Start date"
-            value={filters.rangeStart ?? ""}
-            max={filters.rangeEnd ?? undefined}
-            disabled={filters.day !== null}
-            aria-invalid={Boolean(rangeError)}
-            aria-describedby={rangeError ? "custom-range-error" : undefined}
-            onChange={(e) => set({ rangeStart: e.target.value || null })}
-          />
-        </label>
-        <label>
-          Through
-          <input
-            type="date"
-            aria-label="End date"
-            value={filters.rangeEnd ?? ""}
-            min={filters.rangeStart ?? undefined}
-            disabled={filters.day !== null}
-            aria-invalid={Boolean(rangeError)}
-            aria-describedby={rangeError ? "custom-range-error" : undefined}
-            onChange={(e) => set({ rangeEnd: e.target.value || null })}
-          />
-        </label>
-        {rangeError && <div className="filter-range-error" id="custom-range-error" role="status">{rangeError}</div>}
-      </>}
-      <label>
-        Day
-        <select value={filters.day ?? ""} onChange={(e) => set({ day: e.target.value || null })}>
-          <option value="">Any day</option>
-          {opts.days.map((d) => (
-            <option key={d.day} value={d.day}>
-              {shortDate(new Date(`${d.day}T12:00:00`))} ({d.count})
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Your character
-        <select value={filters.myCharacter ?? ""} onChange={(e) => set({ myCharacter: numOrNull(e.target.value) })}>
-          <option value="">Any of your characters</option>
-          {opts.myChars.map((c) => (
-            <option key={c} value={c}>
-              {charName(c)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        {isTeams ? "Opponent character (either)" : "Opponent character"}
-        <select value={filters.oppCharacter ?? ""} onChange={(e) => set({ oppCharacter: numOrNull(e.target.value) })}>
-          <option value="">Any opponent character</option>
-          {opts.oppChars.map((c) => (
-            <option key={c} value={c}>
-              {charName(c)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Stage
-        <select value={filters.stageId ?? ""} onChange={(e) => set({ stageId: numOrNull(e.target.value) })}>
-          <option value="">All stages</option>
-          {opts.stages.map((s) => (
-            <option key={s} value={s}>
-              {stageName(s)}
-            </option>
-          ))}
-        </select>
-      </label>
-      {isTeams && (
-        <label>
-          Teammate
-          <select value={filters.teammateCode ?? ""} onChange={(e) => set({ teammateCode: e.target.value || null })}>
-            <option value="">Anyone</option>
-            {opts.mateCodes.map((c) => (
-              <option key={c} value={c}>
-                {c}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-      <label>
-        {isTeams ? "Opponent code (either)" : "Opponent code"}
-        <select value={filters.opponentCode ?? ""} onChange={(e) => set({ opponentCode: e.target.value || null })}>
-          <option value="">Anyone</option>
-          {opts.codes.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
-      </label>
-      <div className="filter-control">
-        <span>Mode</span>
-        <details className="mode-picker">
-          <summary aria-label={`Modes: ${selectedModeSummary}`}>
-            <span>{selectedModeSummary}</span>
-            <span className="mode-picker-chevron" aria-hidden="true">▾</span>
-          </summary>
-          <div className="mode-picker-menu" role="group" aria-label="Game modes">
-            <label className="mode-picker-option mode-picker-all">
-              <input
-                type="checkbox"
-                checked={filters.gameTypes === null}
-                onChange={() => set({ gameTypes: null })}
-              />
-              <span>All modes</span>
-            </label>
-            {GAME_TYPES.map((mode) => {
-              const checked = selectedModes.includes(mode);
-              return (
-                <label className="mode-picker-option" key={mode}>
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    disabled={checked && selectedModes.length === 1}
-                    onChange={() => toggleMode(mode)}
-                  />
-                  <span>{modeLabel(mode)}</span>
-                </label>
-              );
-            })}
-          </div>
-        </details>
       </div>
-      </div>
-      {!isDefault && (
+      {activeFilters.length > 0 && (
         <div className="active-filter-row" aria-label="Active filters">
           <span className="active-filter-label">Active</span>
           {activeFilters.map((item) => (
@@ -371,6 +360,6 @@ export function FilterBar({ filters, setFilters, games, teamGames, hasTeamGames,
           </button>
         </div>
       )}
-    </div>
+    </section>
   );
 }

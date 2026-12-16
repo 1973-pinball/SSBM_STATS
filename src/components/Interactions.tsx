@@ -1,4 +1,5 @@
-import { useEffect, useId, useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
+import { usePublicDataset } from "../lib/publicDataset";
 import type { ResolvedGame } from "../lib/types";
 import { BENCHMARK_LABELS as COHORT_LABELS } from "../lib/benchmarkCohorts";
 import { RANKED_TIERS, useRankedBenchmarks } from "../lib/rankedBenchmarks";
@@ -241,18 +242,11 @@ function InteractionBenchmarkComparison({ local, family, scope, data, isDemo = f
 function ArchiveEstimates({ local, family, scope, isDemo }: {
   local: InteractionSummary; family: InteractionFamily; scope: InteractionBenchmarkScope; isDemo: boolean;
 }) {
-  const [data, setData] = useState<InteractionBenchmarkData | null>(null);
-  const [error, setError] = useState(false);
-  const [retry, setRetry] = useState(0);
-  useEffect(() => {
-    let active = true;
-    void loadInteractionBenchmarks().then((sample) => { if (active) { setData(sample); setError(false); } })
-      .catch(() => { if (active) setError(true); });
-    return () => { active = false; };
-  }, [retry]);
+  const { state, retry } = usePublicDataset(loadInteractionBenchmarks);
   return <>
-    {error ? <p className="hint">Tournament interaction estimates could not be loaded. <button type="button" onClick={() => { setError(false); setRetry(value => value + 1); }}>Retry estimates</button></p> : !data && <p className="hint" role="status">Loading tournament interaction estimates…</p>}
-    <InteractionBenchmarkComparison local={local} family={family} scope={scope} data={data} isDemo={isDemo} />
+    {state.status === "error" && <p className="hint" role="status">Tournament interaction estimates are unavailable. Open this view online to download them. <button type="button" onClick={retry}>Retry estimates</button></p>}
+    {state.status === "loading" && <p className="hint" role="status">Loading tournament interaction estimates…</p>}
+    <InteractionBenchmarkComparison local={local} family={family} scope={scope} data={state.status === "ready" ? state.data : null} isDemo={isDemo} />
   </>;
 }
 

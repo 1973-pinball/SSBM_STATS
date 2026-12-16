@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { DEFAULT_ROOT, digest, loadToken, researchRoot, writeJson } from "../lib/forecast/local.mjs";
@@ -45,7 +45,7 @@ test("output roots cannot publish research data in this checkout or via symlink"
   await symlink(path.join(ROOT, "public"), link, process.platform === "win32" ? "junction" : "dir");
   await assert.rejects(researchRoot(path.join(link, "forecast")), /ignored .forecast/);
   assert.equal(await researchRoot(DEFAULT_ROOT), DEFAULT_ROOT);
-  assert.equal(await researchRoot(path.join(dir, "research")), path.join(dir, "research"));
+  assert.equal(await researchRoot(path.join(dir, "research")), path.join(await realpath(dir), "research"));
 });
 
 test("JSON artifacts are deterministic and SHA-checkable", async (t) => {

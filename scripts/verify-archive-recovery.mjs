@@ -10,13 +10,13 @@ import { createServer } from "vite";
 import { verifyRecoveryBoundary } from "./lib/archive-recovery-boundary.mjs";
 import { verifyDerivedRecoveryExport, reconcileRecoveryAddition, digest } from "./lib/archive-recovery-export.mjs";
 import { verifyRecoverySelectors } from "./lib/archive-recovery-selectors.mjs";
-import { readDataset } from "./lib/liquipedia-data.mjs";
+import { DATA_PATH, readDataset } from "./lib/liquipedia-data.mjs";
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const registryFiles = {
   events: "scripts/data/nikki-event-registry.json", series: "scripts/data/nikki-series-registry.json",
   identities: "scripts/data/nikki-player-overrides.json", supplemental: "scripts/data/interaction-pro-overrides.json",
-  rankings: "src/lib/liquipedia/data.ts",
+  rankings: path.relative(repo, DATA_PATH),
 };
 const verificationInputs = [
   "scripts/verify-archive-recovery.mjs", "scripts/lib/archive-recovery-boundary.mjs",
@@ -25,7 +25,11 @@ const verificationInputs = [
   "scripts/lib/archive-source-population.mjs", "scripts/lib/archive-source-integrity.mjs",
   "scripts/lib/archive-content-hash.mjs", "scripts/lib/ootb5-recovery.mjs", "scripts/revise-ootb5-source-audit.mjs",
   "scripts/lib/liquipedia-data.mjs", "scripts/lib/liquipedia-parse.mjs", "src/lib/publicArchive.ts",
-  "src/lib/executionMoveBenchmarks.ts", "src/components/CommunityArchiveAtlas.tsx", "src/components/Views.tsx",
+  "src/lib/executionMoveBenchmarks.ts", "src/components/CommunityArchiveAtlas.tsx",
+  "src/components/ExecutionView.tsx", "src/components/ExecutionMoves.tsx",
+  "src/components/executionBenchmarks.ts", "src/components/executionMetrics.ts",
+  "src/components/ExecutionTrends.tsx", "src/components/ExecutionReferenceNotes.tsx",
+  "src/components/executionChartLines.tsx",
   "src/lib/format.ts", "src/lib/melee.ts",
 ];
 const inside = (parent, child) => {

@@ -141,7 +141,7 @@ async function main() {
   // rejects module evaluation and never reaches main().catch() below, so it
   // would exit 1 and — now that build:deploy chains with && — take the whole
   // production deploy down instead of just skipping the share images. The two
-  // most likely failures are exactly here: a data.ts the reader cannot parse,
+  // most likely failures are exactly here: a snapshot the reader cannot parse,
   // and an empty dataset. The weekly liquipedia-refresh Action rewrites that
   // file, so this is a live path, not a hypothetical one.
   const { majors: allMajors, editions, players } = readDataset();

@@ -153,6 +153,9 @@ try {
   const open = async (query = "") => {
     const navigation = await send("Page.navigate", { url: `${origin}/__folder_check${query}` });
     assert.equal(navigation.errorText, undefined);
+    await waitFor("Boolean(document.querySelector('.library-menu > summary'))");
+    await evaluate("document.querySelector('.library-menu > summary').click()");
+    await waitFor("Boolean(document.querySelector('.library-menu[open]'))");
     await ready(query ? "Connect replay folder" : "Add folder");
   };
   const selectFolder = async (path) => {

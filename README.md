@@ -4,8 +4,17 @@
 
 Everything is parsed and cached in your browser; raw replay files never leave your device. Optional Google sign-in syncs parsed stats only, and Community contribution is a separate, default-off choice.
 
-No replays? Try the demo or browse the public Community, Tournament Predictions,
-and Liquipedia views.
+No replays? Try the demo or browse Community, Tournament Predictions, and Melee History.
+
+## Version 0.6.0 — Simpler dashboard and lighter offline setup
+
+Use **My Stats** for results, **Improve** for execution and coaching, and
+**Explore** for public data. Overview brings the win-rate trend and five key
+stats forward. **All filters** holds the less-used controls, and **Library**
+holds replay imports, refresh, and account settings.
+
+Large public datasets load on demand, cutting the first-install offline cache
+by about 46%. Open snapshots online once to use them offline.
 
 ## Version 0.5.0 — Diamond and Master baselines
 
@@ -54,9 +63,9 @@ features are documented in the
 replays → browser workers → IndexedDB → React dashboard
 ```
 
-The installable PWA works offline, and content-based deduplication prevents copied or moved replays from being counted twice.
+The installable PWA keeps replay analysis available offline, and content-based deduplication prevents copied or moved replays from being counted twice. Open Melee History, Tournament Predictions, and the tournament interaction estimates online once to cache their snapshots for offline use.
 
-Start with **Select replay folder**, then use **Add folder** on the dashboard to
+Start with **Select replay folder**, then use **Library → Add folder** to
 combine more folders without clearing stats or accounts. Each pick includes all
 subfolders. Chromium remembers every connected folder, and **Refresh** checks
 them all; folders that need permission can be reconnected without blocking the

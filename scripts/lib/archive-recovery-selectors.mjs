@@ -104,13 +104,12 @@ export async function verifyRecoverySelectors({ tables, expectedRollups, dataset
           if (id.replaceAll("\\", "/").endsWith("/src/components/CommunityArchiveAtlas.tsx")) {
             return `${source}\nexport { formatMoveMetric as recoveryFormatMoveMetric, archiveMoveMetric as recoveryArchiveMoveMetric };`;
           }
-          if (id.replaceAll("\\", "/").endsWith("/src/components/Views.tsx")) return `${source}\nexport { MOVE_METRIC_CHOICES as recoveryMetricChoices };`;
         },
       }] });
     const archive = await server.ssrLoadModule("/src/lib/publicArchive.ts");
     const helpers = await server.ssrLoadModule("/src/lib/executionMoveBenchmarks.ts");
     const atlas = await server.ssrLoadModule("/src/components/CommunityArchiveAtlas.tsx");
-    const { recoveryMetricChoices } = await server.ssrLoadModule("/src/components/Views.tsx");
+    const { MOVE_METRIC_CHOICES: recoveryMetricChoices } = await server.ssrLoadModule("/src/components/executionMetrics.ts");
     const { num } = await server.ssrLoadModule("/src/lib/format.ts");
     const { CURRENT_STATS_VERSION } = await server.ssrLoadModule("/src/lib/types.ts");
     const checks = { communitySelections: 0, proSelections: 0, namedSelections: 0, atlasRows: 0,

@@ -20,8 +20,8 @@ const server = await createServer({
         return source.replaceAll(call, "const archive = globalThis.__ssbmBenchmarkUiFixture;");
       }
       if (id.endsWith("/src/components/Community.tsx")) return source + "\nexport { MatchupAtlas as TestMatchupAtlas, MoveAtlas as TestMoveAtlas, StageLab as TestStageLab, CommunityBenchmarks as TestCommunityBenchmarks };\n";
-      if (id.endsWith("/src/components/Views.tsx")) {
-        return source + "\nexport { executionBenchmarkValue as testExecutionBenchmarkValue, EXECUTION_BENCHMARK_STYLES as testBenchmarkStyles, MovesSection as TestMovesSection };\n";
+      if (id.endsWith("/src/components/ExecutionMoves.tsx")) {
+        return source + "\nexport { MovesSection };\n";
       }
     },
   }],
@@ -96,6 +96,25 @@ try {
   record.players[1].characterId = 2;
   const games = stats.resolveGames([record], new Set(["TEST#1"]));
   assert.equal(games.length, 1);
+  const decidedGames = stats.resolveGames([{ ...record, winnerIndex: 0 }], new Set(["TEST#1"]));
+  const { Matchups } = await server.ssrLoadModule("/src/components/MatchupsView.tsx");
+  const { Stages } = await server.ssrLoadModule("/src/components/StagesView.tsx");
+  const { Opponents } = await server.ssrLoadModule("/src/components/OpponentsView.tsx");
+  const { Teams } = await server.ssrLoadModule("/src/components/Teams.tsx");
+  const viewProps = { games: decidedGames, onSelect() {}, accounts: [] };
+  const matrixAction = /<td\b[^>]*>\s*<button\b[^>]*aria-label="Filter to /;
+  for (const view of [Matchups, Stages]) {
+    const markup = renderToStaticMarkup(createElement(view, viewProps));
+    assert.match(markup, matrixAction, `${view.name} puts filter buttons in native table cells`);
+    assert.doesNotMatch(markup, /<(?:td|tr)\b[^>]*role="button"/);
+  }
+  const opponentMarkup = renderToStaticMarkup(createElement(Opponents, viewProps));
+  assert.match(opponentMarkup, /<th\b[^>]*scope="row"[^>]*>\s*<button\b[^>]*aria-label="Filter to opponent OTHER#2"/);
+  assert.doesNotMatch(opponentMarkup, /<tr\b[^>]*role="button"/);
+  const demoTeamGames = stats.resolveTeamGames(demo.generateDemoRecords(20), new Set(demo.DEMO_ACCOUNTS.map(account => account.code)));
+  const teamsMarkup = renderToStaticMarkup(createElement(Teams, { games: demoTeamGames, onSelectTeammate() {} }));
+  assert.match(teamsMarkup, /<th\b[^>]*scope="row"[^>]*>\s*<button\b[^>]*aria-label="Filter to teammate /);
+  assert.doesNotMatch(teamsMarkup, /<tr\b[^>]*role="button"/);
   globalThis.__ssbmBenchmarkUiFixture = {
     dataset: null, pros: [], characterPros: [], selectedPro: null,
     playerId: null, setPlayerId() {}, loading: false, error: null,
@@ -146,18 +165,19 @@ try {
     assert.match(markup, /Pro Tournament/);
   }
 
-  const views = await server.ssrLoadModule("/src/components/Views.tsx");
-  assert.deepEqual(views.testBenchmarkStyles.map(source => source.label), ["Diamond Slippi", "Master Slippi", "SSBMStats Community", "Tournament", "Pro Tournament"]);
+  const { executionBenchmarkValue, EXECUTION_BENCHMARK_STYLES } = await server.ssrLoadModule("/src/components/executionBenchmarks.ts");
+  assert.deepEqual(EXECUTION_BENCHMARK_STYLES.map(source => source.label), ["Diamond Slippi", "Master Slippi", "SSBMStats Community", "Tournament", "Pro Tournament"]);
   const { rankedMetricRow } = await server.ssrLoadModule("/src/lib/rankedBenchmarks.ts");
   const benchmarks = { diamond: rankedMetricRow(diamond), master: rankedMetricRow(master), stageId: null, characterId: 20, opponentCharacterId: null, tournament: broad, pro, communityMoves: [], communityBenchmark: { lCancel: { p50: 61 } }, communityExecution: null };
-  assert.equal(views.testExecutionBenchmarkValue(benchmarks, "diamond", "lCancel"), 20);
-  assert.equal(views.testExecutionBenchmarkValue(benchmarks, "master", "lCancel"), 80);
-  assert.equal(views.testExecutionBenchmarkValue(benchmarks, "tournament", "lCancel"), 75);
-  assert.equal(views.testExecutionBenchmarkValue(benchmarks, "community", "lCancel"), 61, "Community median is preserved");
-  assert.equal(views.testExecutionBenchmarkValue({ ...benchmarks, tournament: null }, "tournament", "lCancel"), null);
+  assert.equal(executionBenchmarkValue(benchmarks, "diamond", "lCancel"), 20);
+  assert.equal(executionBenchmarkValue(benchmarks, "master", "lCancel"), 80);
+  assert.equal(executionBenchmarkValue(benchmarks, "tournament", "lCancel"), 75);
+  assert.equal(executionBenchmarkValue(benchmarks, "community", "lCancel"), 61, "Community median is preserved");
+  assert.equal(executionBenchmarkValue({ ...benchmarks, tournament: null }, "tournament", "lCancel"), null);
   const moves = stats.moveTable(games);
-  const execution = renderToStaticMarkup(createElement(views.TestMovesSection, {
-    games, career: moves, recent: moves, benchmarks, metric: "landedPerGame", setMetric() {}, interactionPanel: null,
+  const { MovesSection } = await server.ssrLoadModule("/src/components/ExecutionMoves.tsx");
+  const execution = renderToStaticMarkup(createElement(MovesSection, {
+    games, recent: moves, benchmarks, metric: "landedPerGame", setMetric() {},
   }));
   assert.doesNotMatch(execution, /Venue/);
   assert.match(execution, /Pro Tournament/);

@@ -113,8 +113,12 @@ export async function collectBackupFiles({ root = DEFAULT_ROOT, bundle }) {
     files.add(modelFile);
   }
   if (!bundle) throw new Error("Provide --bundle with the sanitized upcoming public event bundle");
-  const bundleRelative = path.relative(root, path.resolve(bundle)).split(path.sep).join("/");
+  const bundlePath = path.resolve(bundle);
+  const bundleDirectory = path.dirname(bundlePath);
+  const bundleRelative = `${path.basename(bundleDirectory)}/${path.basename(bundlePath)}`;
   requirePath(bundleRelative, new RegExp(`^public-raw/(${HASH})\\.json$`), "public bundle");
+  // Resolve aliases to the research root without following a symlink in place of the bundle.
+  if (await realpath(path.dirname(bundleDirectory)) !== root) throw new Error("Invalid public bundle path");
   const bundleFile = await checkedFile(root, bundleRelative);
   if (await hashFile(bundleFile) !== path.posix.basename(bundleRelative, ".json")) throw new Error("Public bundle checksum mismatch");
   const upcoming = await jsonFile(root, bundleRelative);

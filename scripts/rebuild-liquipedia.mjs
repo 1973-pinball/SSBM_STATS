@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Rebuild src/lib/liquipedia/data.ts from scratch.
+// Rebuild src/data/liquipedia-history.json from scratch.
 //
 // The weekly refresh is append-only by design — it never rewrites history, so
 // a parser fix or a schema change can't reach rows already in the file. This

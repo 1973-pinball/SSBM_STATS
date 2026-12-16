@@ -7,10 +7,10 @@ import path from "node:path";
 
 import {
   buildTournamentPredictionBacktestBundle,
-  serializeTournamentPredictionBacktestModule,
+  serializeTournamentPredictionBacktest,
 } from "../build-tournament-backtest-data.mjs";
 
-const GENERATED_PATH = new URL("../../src/lib/tournamentPredictionBacktestData.ts", import.meta.url);
+const GENERATED_PATH = new URL("../../src/data/tournament-backtest.json", import.meta.url);
 const MODEL_IDS = [
   "regularized-bt-recent-form",
   "higher-seed",
@@ -35,31 +35,6 @@ function canonical(value) {
 
 const artifactBody = (value) => JSON.stringify(canonical(value)) + "\n";
 const artifactDigest = (value) => digest(artifactBody(value));
-
-function generatedJsonLiteral(source) {
-  const marker = "export const TOURNAMENT_PREDICTION_BACKTEST =";
-  const declaration = source.indexOf(marker);
-  assert.notEqual(declaration, -1, "generated backtest export is missing");
-  const start = source.indexOf("{", declaration + marker.length);
-  assert.notEqual(start, -1, "generated backtest JSON object is missing");
-
-  let depth = 0;
-  let inString = false;
-  let escaped = false;
-  for (let index = start; index < source.length; index++) {
-    const char = source[index];
-    if (inString) {
-      if (escaped) escaped = false;
-      else if (char === "\\") escaped = true;
-      else if (char === "\"") inString = false;
-      continue;
-    }
-    if (char === "\"") inString = true;
-    else if (char === "{") depth++;
-    else if (char === "}" && --depth === 0) return source.slice(start, index + 1);
-  }
-  assert.fail("generated backtest JSON object is unterminated");
-}
 
 function collectKeys(value, result = []) {
   if (Array.isArray(value)) {
@@ -244,7 +219,7 @@ async function fixtureRoot() {
 }
 
 const generatedSource = await readFile(GENERATED_PATH, "utf8");
-const generatedBundle = JSON.parse(generatedJsonLiteral(generatedSource));
+const generatedBundle = JSON.parse(generatedSource);
 
 test("generated public backtest bundle contains both modes and all six model summaries", () => {
   assert.equal(generatedBundle.schemaVersion, 1);
@@ -308,13 +283,13 @@ test("generated public backtest bundle contains both modes and all six model sum
   }
 });
 
-test("generated module is deterministic and contains aggregate data only", async () => {
+test("generated JSON is deterministic and contains aggregate data only", async () => {
   const fixture = await fixtureRoot();
   const first = await buildTournamentPredictionBacktestBundle({ forecastRoot: fixture.root });
   const second = await buildTournamentPredictionBacktestBundle({ forecastRoot: fixture.root });
   assert.deepEqual(second, first);
-  assert.equal(serializeTournamentPredictionBacktestModule(second),
-    serializeTournamentPredictionBacktestModule(first));
+  assert.equal(serializeTournamentPredictionBacktest(second),
+    serializeTournamentPredictionBacktest(first));
 
   const keys = new Set(collectKeys(generatedBundle));
   for (const forbidden of [

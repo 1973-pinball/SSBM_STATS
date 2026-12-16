@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -8,9 +8,10 @@ import { verifyArchiveRecovery } from "../verify-archive-recovery.mjs";
 import { REPOSITORY, createRecoveryExportFixture, readJson, readRows, put, putRows, resealExport } from "./fixtures/recovery-export-fixture.mjs";
 
 test("complete recovery pipeline accepts real-builder synthetic exports and rejects tampering before readiness", async t => {
-  const directory = await mkdtemp(path.join(tmpdir(), "ssbm-recovery-pipeline-"));
+  const tempRoot = await realpath(tmpdir());
+  const directory = await mkdtemp(path.join(tempRoot, "ssbm-recovery-pipeline-"));
   t.after(async () => {
-    assert.equal(path.dirname(path.resolve(directory)), path.resolve(tmpdir()));
+    assert.equal(path.dirname(directory), tempRoot);
     assert.ok(path.basename(directory).startsWith("ssbm-recovery-pipeline-"));
     await rm(directory, { recursive: true, force: true });
   });
