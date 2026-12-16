@@ -83,7 +83,7 @@ const MATCHUP_METRIC_LABELS = {
   winRate: "Win rate",
   avgKoPct: "Avg KO %",
   avgDeathPct: "Avg death %",
-  difference: "Stock timing difference",
+  difference: "Avg KO% - Avg Death%",
 } as const;
 type MatchupMetric = keyof typeof MATCHUP_METRIC_LABELS;
 type StockMetric = Exclude<MatchupMetric, "winRate">;
@@ -118,7 +118,11 @@ function stockColorScale(cells: Iterable<MatchupCell>, metric: StockMetric, minS
 
 function stockHeatColor(fraction: number, metric: StockMetric) {
   const t = Math.max(0, Math.min(1, fraction));
-  return metric === "difference" ? winRateColor(t) : `color-mix(in srgb, #e4dbf9, #9b82e8 ${t * 100}%)`;
+  if (metric === "difference") {
+    const color = t > 0.5 ? "var(--loss)" : "#6db3f2";
+    return `color-mix(in srgb, #c4c4c4, ${color} ${Math.abs(t - 0.5) * 200}%)`;
+  }
+  return `color-mix(in srgb, #e4dbf9, #9b82e8 ${t * 100}%)`;
 }
 
 function StockMatrixLegend({ metric, scale }: { metric: StockMetric; scale: ReturnType<typeof stockColorScale> }) {
@@ -236,7 +240,7 @@ export function Matchups({ games, onSelect }: { games: ResolvedGame[]; onSelect:
         </MatrixScroll>
         {metric === "winRate" ? <MatrixLegend /> : <StockMatrixLegend metric={metric} scale={stockScale} />}
         <div className="hint">Select a cell to filter the dashboard to that matchup. {isWinRate ? "Faded cells are below the sample threshold." : `Uses your full filtered history. ${STOCK_PERCENT_METHOD}`}
-          {metric === "difference" && " The difference is average death percent minus average KO percent. pp means percentage points."}
+          {metric === "difference" && " Positive values are red: you lose stocks at lower percentages than you take them. pp means percentage points."}
         </div>
       </div>
 
