@@ -71,15 +71,20 @@ try {
       teamGames,
       hasTeamGames: true,
       accounts: [],
-      cpuGameCount: 0,
+      cpuGameCount: 1,
     }));
+    assert.doesNotMatch(markup, /All filters|\bhidden=""/, "filter controls render without a disclosure");
+    for (const label of ["Format", "Day", "Stage", "Opponent code", "Mode", "CPU games"]) {
+      assert.ok(markup.includes(label), `${format}: ${label} renders initially`);
+    }
+    if (format === "teams") assert.match(markup, /Teammate/, "teammate filter renders in Teams");
     const select = markup.match(/<label>\s*Your character\s*<select[^>]*>([\s\S]*?)<\/select>/)?.[1];
     assert.ok(select, "Your character dropdown renders");
     return Array.from(select.matchAll(/<option[^>]*>([^<]*)<\/option>/g), match => match[1]);
   };
   assert.deepEqual(characterOptions("singles"), ["Any character", "Marth", "Fox", "Jigglypuff"]);
   assert.deepEqual(characterOptions("teams"), ["Any character", "Jigglypuff", "Falco", "Fox"]);
-  console.log("Custom date ranges, player-card secondary, and character dropdown order verified.");
+  console.log("Custom date ranges, player-card secondary, filter visibility, and character dropdown order verified.");
 } finally {
   if (previousTimezone === undefined) delete process.env.TZ;
   else process.env.TZ = previousTimezone;

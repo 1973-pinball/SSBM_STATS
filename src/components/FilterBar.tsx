@@ -1,6 +1,6 @@
 import type { Account, Filters, GameType, ResolvedGame, ResolvedTeamGame } from "../lib/types";
 import { charName, stageName } from "../lib/melee";
-import { useId, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { DEFAULT_FILTERS, accountLabel } from "../lib/types";
 import { customRangeError, localDay } from "../lib/stats";
 import { shortDate } from "../lib/format";
@@ -29,8 +29,6 @@ function modeSummary(modes: GameType[] | null): string {
 
 export function FilterBar({ filters, setFilters, games, teamGames, hasTeamGames, accounts, cpuGameCount }: Props) {
   const isTeams = filters.format === "teams";
-  const [advancedOpen, setAdvancedOpen] = useState(false);
-  const advancedId = useId();
 
   // Option lists come from whichever format is active — offering "vs Fox" when no
   // 2v2 opponent played Fox would produce an empty dashboard with no explanation.
@@ -140,6 +138,19 @@ export function FilterBar({ filters, setFilters, games, teamGames, hasTeamGames,
   return (
     <section className="filters" aria-label="Replay filters">
       <div className="filter-fields">
+        {hasTeamGames && (
+          <label>
+            Format
+            {/* Format changes which games supply the filter options. Preserve the date range. */}
+            <select
+              value={filters.format}
+              onChange={(e) => setFilters({ ...DEFAULT_FILTERS, format: e.target.value as Filters["format"], range: filters.range, rangeStart: filters.rangeStart, rangeEnd: filters.rangeEnd })}
+            >
+              <option value="singles">Singles (1v1)</option>
+              <option value="teams">Teams (2v2)</option>
+            </select>
+          </label>
+        )}
         {/* Only worth a control once there's more than one account to split. */}
         {accounts.length > 1 && (
           <label>
@@ -233,32 +244,6 @@ export function FilterBar({ filters, setFilters, games, teamGames, hasTeamGames,
             ))}
           </select>
         </label>
-      </div>
-      <div className="filter-actions">
-        {isTeams && <span className="filter-format-label">Teams · 2v2</span>}
-        <button
-          className="ghost filter-toggle"
-          aria-expanded={advancedOpen}
-          aria-controls={advancedId}
-          onClick={() => setAdvancedOpen((open) => !open)}
-        >
-          All filters <span aria-hidden="true">{advancedOpen ? "▴" : "▾"}</span>
-        </button>
-      </div>
-      <div className="filter-fields filter-advanced" id={advancedId} hidden={!advancedOpen}>
-        {hasTeamGames && (
-          <label>
-            Format
-            {/* Format changes which games supply the filter options. Preserve the date range. */}
-            <select
-              value={filters.format}
-              onChange={(e) => setFilters({ ...DEFAULT_FILTERS, format: e.target.value as Filters["format"], range: filters.range, rangeStart: filters.rangeStart, rangeEnd: filters.rangeEnd })}
-            >
-              <option value="singles">Singles (1v1)</option>
-              <option value="teams">Teams (2v2)</option>
-            </select>
-          </label>
-        )}
         <label>
           Day
           <select value={filters.day ?? ""} onChange={(e) => set({ day: e.target.value || null })}>
@@ -337,16 +322,16 @@ export function FilterBar({ filters, setFilters, games, teamGames, hasTeamGames,
               })}
             </div>
           </details>
-      </div>
-      {(cpuGameCount > 0 || filters.includeCpuGames) && (
-        <label title="Only games explicitly marked CPU are excluded. Games with unknown CPU status stay included.">
-          CPU games
-          <select value={filters.includeCpuGames ? "include" : "exclude"} onChange={(e) => set({ includeCpuGames: e.target.value === "include" })}>
-            <option value="exclude">Exclude confirmed ({cpuGameCount.toLocaleString()})</option>
-            <option value="include">Include confirmed</option>
-          </select>
-        </label>
-      )}
+        </div>
+        {(cpuGameCount > 0 || filters.includeCpuGames) && (
+          <label title="Only games explicitly marked CPU are excluded. Games with unknown CPU status stay included.">
+            CPU games
+            <select value={filters.includeCpuGames ? "include" : "exclude"} onChange={(e) => set({ includeCpuGames: e.target.value === "include" })}>
+              <option value="exclude">Exclude confirmed ({cpuGameCount.toLocaleString()})</option>
+              <option value="include">Include confirmed</option>
+            </select>
+          </label>
+        )}
       </div>
       {activeFilters.length > 0 && (
         <div className="active-filter-row" aria-label="Active filters">
