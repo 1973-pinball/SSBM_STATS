@@ -10,8 +10,8 @@ No replays? Try the demo or browse Community, Tournament Predictions, and Melee 
 
 Use **My Stats** for results, **Improve** for execution and coaching, and
 **Explore** for public data. Overview brings the win-rate trend and five key
-stats forward. **All filters** holds the less-used controls, and **Library**
-holds replay imports, refresh, and account settings.
+stats forward. All applicable replay filters are visible by default.
+**Library** holds replay imports, refresh, and account settings.
 
 Large public datasets load on demand, cutting the first-install offline cache
 by about 46%. Open snapshots online once to use them offline.
