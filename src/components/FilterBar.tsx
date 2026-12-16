@@ -35,14 +35,15 @@ export function FilterBar({ filters, setFilters, games, teamGames, hasTeamGames,
   // Option lists come from whichever format is active — offering "vs Fox" when no
   // 2v2 opponent played Fox would produce an empty dashboard with no explanation.
   const opts = useMemo(() => {
-    const myChars = new Set<number>();
+    const myCharacterCounts = new Map<number, number>();
     const oppChars = new Set<number>();
     const stages = new Set<number>();
     const oppCodes = new Map<string, number>();
     const mateCodes = new Map<string, number>();
     const dayCounts = new Map<string, number>();
     const myCodes = new Map<string, number>();
-    const bumpMine = (code: string | null) => {
+    const bumpMine = (characterId: number, code: string | null) => {
+      myCharacterCounts.set(characterId, (myCharacterCounts.get(characterId) ?? 0) + 1);
       if (code) myCodes.set(code, (myCodes.get(code) ?? 0) + 1);
     };
     const bump = (code: string | null) => {
@@ -56,10 +57,9 @@ export function FilterBar({ filters, setFilters, games, teamGames, hasTeamGames,
     };
     if (isTeams) {
       for (const g of teamGames) {
-        myChars.add(g.me.characterId);
         stages.add(g.rec.stageId);
         bumpDay(g.date);
-        bumpMine(g.me.connectCode);
+        bumpMine(g.me.characterId, g.me.connectCode);
         if (g.teammate.connectCode) {
           mateCodes.set(g.teammate.connectCode, (mateCodes.get(g.teammate.connectCode) ?? 0) + 1);
         }
@@ -70,12 +70,11 @@ export function FilterBar({ filters, setFilters, games, teamGames, hasTeamGames,
       }
     } else {
       for (const g of games) {
-        myChars.add(g.me.characterId);
         oppChars.add(g.opp.characterId);
         stages.add(g.rec.stageId);
         bump(g.opp.connectCode);
         bumpDay(g.date);
-        bumpMine(g.me.connectCode);
+        bumpMine(g.me.characterId, g.me.connectCode);
       }
     }
     const topCodes = (m: Map<string, number>) =>
@@ -84,7 +83,9 @@ export function FilterBar({ filters, setFilters, games, teamGames, hasTeamGames,
         .slice(0, 200)
         .map(([c]) => c);
     return {
-      myChars: Array.from(myChars).sort((a, b) => a - b),
+      myChars: Array.from(myCharacterCounts)
+        .sort(([a, aCount], [b, bCount]) => bCount - aCount || charName(a).localeCompare(charName(b)))
+        .map(([id]) => id),
       oppChars: Array.from(oppChars).sort((a, b) => a - b),
       stages: Array.from(stages).sort((a, b) => a - b),
       codes: topCodes(oppCodes),
