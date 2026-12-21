@@ -2498,12 +2498,22 @@ export interface WeekBar {
 
 export function gamesPerWeek(games: ResolvedGame[]): WeekBar[] {
   const map = new Map<string, number>();
+  let firstWeek: string | null = null, lastWeek: string | null = null;
   for (const g of games) {
-    if (!g.date) continue;
+    if (!g.date || !Number.isFinite(g.date.getTime())) continue;
     const key = localWeekStart(g.date);
     map.set(key, (map.get(key) ?? 0) + 1);
+    if (firstWeek === null || key < firstWeek) firstWeek = key;
+    if (lastWeek === null || key > lastWeek) lastWeek = key;
   }
-  return Array.from(map.entries())
-    .sort((a, b) => a[0].localeCompare(b[0]))
-    .map(([week, games]) => ({ week, games }));
+  if (firstWeek === null || lastWeek === null) return [];
+  const weeks: WeekBar[] = [];
+  const cursor = new Date(`${firstWeek}T12:00:00`);
+  // Keep inactive weeks on the time axis. Calendar arithmetic preserves local
+  // Sundays across DST; adding a fixed millisecond week can shift the date.
+  for (let week = firstWeek; week <= lastWeek; week = localDay(cursor)) {
+    weeks.push({ week, games: map.get(week) ?? 0 });
+    cursor.setDate(cursor.getDate() + 7);
+  }
+  return weeks;
 }
