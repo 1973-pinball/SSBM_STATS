@@ -19,10 +19,15 @@ export function AppHeader({ children, isDemo }: { children?: ReactNode; isDemo?:
 function replayStatus(library: Library, online: boolean) {
   if (!online) return "Offline · local stats available";
   if (library.pickingFolder) return "Choosing folder…";
+  if (library.visibleStatsProgress) {
+    const { done, total } = library.visibleStatsProgress;
+    return `Updating stats · ${done.toLocaleString()}/${total.toLocaleString()}`;
+  }
+  if (library.upgradingStats) return "Updating stats…";
   if (library.syncing) {
     const { done, total, pass } = library.syncing;
     if (!total) return "Scanning…";
-    const operation = library.upgradingStats ? "Updating stats" : pass === "header" ? "Reading replays" : "Parsing replays";
+    const operation = pass === "header" ? "Reading replays" : "Parsing replays";
     return `${operation} · ${done.toLocaleString()}/${total.toLocaleString()}`;
   }
   if (library.statsUpgradeBlocked) return "Saved-stat update paused";
@@ -57,7 +62,8 @@ export function DashboardHeader({ library, online, installApp, onAccounts, onGui
     <div className="library-header">
       <div className="library-summary">
         <b>{accounts.length === 1 ? accounts[0]?.label || accounts[0]?.code : `${accounts.length} accounts`}</b>
-        {status && <span className={`app-state${!online ? " offline" : attention ? " warn" : ""}`}>{status}</span>}
+        {status && <span className={`app-state${!online ? " offline" : attention ? " warn" : ""}`}
+          title={library.visibleStatsProgress ? "Games processed across the full update queue. Missing or unreadable replays are reported in Library." : undefined}>{status}</span>}
       </div>
       <details className="library-menu">
         <summary className={attention ? "attn" : undefined}>Library</summary>

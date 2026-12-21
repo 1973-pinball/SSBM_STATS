@@ -1,6 +1,8 @@
 /** Whole-library upgrade planning against real selectors and cached identities. */
 import assert from 'node:assert/strict';
 import { File } from 'node:buffer';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
 
 const server = await createServer({ configFile: false, envDir: false,
@@ -38,19 +40,25 @@ try {
   const attempted = new Set();
   const first = plan(records, inventory, attempted);
   assert.equal(first.files.length, 50, 'default background batches stay bounded');
+  assert.equal(first.pendingCount, old.length, 'progress counts every eligible game, not just the first batch');
   assert.equal(first.targets.length, 50);
   assert.deepEqual(first.targets.map(rec => rec.id), old.slice(-50).reverse().map(rec => rec.id), 'cache-order selection is deterministic');
   assert.equal(attempted.size, 0, 'planning does not mark files as dispatched');
   const dispatched = [];
+  const batchSizes = [];
   for (;;) {
     const batch = plan(records, inventory, attempted);
+    assert.equal(batch.pendingCount, old.length - dispatched.length,
+      'whole-queue progress decreases across batches even when attempted records remain old');
     if (!batch.files.length) break;
     assert.ok(batch.files.length <= 50);
     assert.equal(new Set(batch.files.map(item => item.id)).size, batch.files.length);
+    batchSizes.push(batch.files.length);
     dispatched.push(...batch.targets);
     for (const rec of batch.targets) attempted.add(statsUpgradeAttemptKey(rec));
   }
   assert.equal(dispatched.length, old.length, 'successive batches reach older records beyond the latest150');
+  assert.deepEqual(batchSizes, [50, 50, 50, 50, 7], 'the final batch reports only the last seven queued games');
   assert.equal(new Set(dispatched.map(rec => rec.id)).size, old.length, 'failed/deferred attempted versions do not loop');
   assert.ok(dispatched.some(rec => rec.isTeams), 'teams are included independently of the active dashboard filter');
   assert.deepEqual(records, before, 'planning preserves the usable saved records');
@@ -58,14 +66,17 @@ try {
 
   const upgraded = old.map(rec => ({ ...rec, statsVersion: CURRENT_STATS_VERSION }));
   assert.deepEqual(plan(upgraded, createStatsUpgradeInventory(files, upgraded)).files, [], 'saved current versions survive a fresh-session attempt set');
+  assert.equal(plan(upgraded, createStatsUpgradeInventory(files, upgraded)).pendingCount, 0, 'fully saved upgrades leave no queued progress');
   const partial = old.map((rec, i) => i < 100 ? { ...rec, statsVersion: CURRENT_STATS_VERSION } : rec);
   const resumed = plan(partial, createStatsUpgradeInventory(files, partial));
+  assert.equal(resumed.pendingCount, 107, 'a later visit counts only unfinished games across all remaining batches');
   assert.ok(resumed.targets.every(rec => rec.statsVersion < CURRENT_STATS_VERSION), 'restart resumes only unupgraded records');
   assert.equal(resumed.targets[0].id, old.at(-1).id);
 
   const late = record(400, 9);
   const lateInventory = createStatsUpgradeInventory([...files, file(late)], [...records, late]);
   assert.deepEqual(plan([...records, late], lateInventory, attempted).targets, [late], 'late cloud records join the queue without releasing prior attempt guards');
+  assert.equal(plan([...records, late], lateInventory, attempted).pendingCount, 1, 'late arrivals add only new unattempted work to progress');
   const historicalCloud = [record(401, 5), record(402, 6, { statsVersion: undefined })];
   assert.deepEqual(plan(historicalCloud, createStatsUpgradeInventory(historicalCloud.map(file), [])).targets,
     historicalCloud.toReversed(), 'cloud-only historical payloads with old or missing version markers remain eligible');
@@ -74,6 +85,7 @@ try {
   const futureCopy = { ...late, statsVersion: CURRENT_STATS_VERSION + 1, id: 'other/future.slp|100|200' };
   for (const copies of [[late, futureCopy], [futureCopy, late]]) {
     assert.deepEqual(plan(copies, lateInventory).files, [], 'known future-version game aliases block an automatic downgrade before compatibility deduplication');
+    assert.equal(plan(copies, lateInventory).pendingCount, 0, 'future-version aliases cannot inflate the queue total');
     assert.deepEqual(plan([...copies, historicalCloud[0]], lateInventory).missingKeys,
       [statsUpgradeAttemptKey(historicalCloud[0])], 'future protection is scoped to that game and leaves unrelated old games eligible');
   }
@@ -91,7 +103,9 @@ try {
     'a raw local copy may provide the proven file for its preferred cloud alias');
   assert.equal(statsUpgradeAttemptKey(alias), statsUpgradeAttemptKey(original));
   assert.deepEqual(plan([alias], aliases, new Set([statsUpgradeAttemptKey(original)])).files, [], 'moved copies share attempts');
+  assert.equal(plan([alias], aliases, new Set([statsUpgradeAttemptKey(original)])).pendingCount, 0, 'an attempted moved copy is absent from the progress total');
   assert.equal(plan([original, alias], exactInventory).files.length, 1, 'duplicate cached aliases never dispatch twice');
+  assert.equal(plan([original, alias], exactInventory).pendingCount, 1, 'duplicate copies count as one queued game');
   const conflict = { ...unrelated, id: alias.id };
   const ambiguous = createStatsUpgradeInventory([file(alias)], [alias, conflict]);
   assert.deepEqual(plan([original], ambiguous).files, [], 'conflicting cached identities cannot authorize an alias');
@@ -106,13 +120,38 @@ try {
 
   const missing = plan([original], createStatsUpgradeInventory([], [original]));
   assert.deepEqual(missing.files, []);
+  assert.equal(missing.pendingCount, 0, 'unavailable replay files are not promised in the automatic update total');
   assert.deepEqual(missing.missingKeys, [statsUpgradeAttemptKey(original)]);
+  const mixedAvailability = plan([original, ...records], inventory);
+  assert.equal(mixedAvailability.files.length, 50);
+  assert.equal(mixedAvailability.pendingCount, old.length, 'a missing game beyond the first batch does not inflate the full queue');
+  assert.deepEqual(mixedAvailability.missingKeys, [statsUpgradeAttemptKey(original)], 'planning identifies missing games beyond the first batch');
   const unavailable = new Set(missing.missingKeys);
   assert.deepEqual(plan([original], exactInventory, new Set(), unavailable).files, [], 'unchanged unavailable inventory does not loop');
+  assert.equal(plan([original], exactInventory, new Set(), unavailable).pendingCount, 0, 'remembered missing files remain excluded from queued progress');
   assert.deepEqual(plan([original], exactInventory).files.map(item => item.id), [original.id], 'a refreshed accessible inventory can release only the missing-file guard');
   assert.deepEqual(plan([original], exactInventory, new Set([statsUpgradeAttemptKey(original)])).files, [], 'new inventory does not automatically retry failed parsed versions');
   assert.equal(plan(old, inventory, new Set(), new Set(), 3).files.length, 3, 'caller batch budget is honored');
+  assert.equal(plan(old, inventory, new Set(), new Set(), 3).pendingCount, old.length, 'a smaller worker batch does not change the full queue total');
   for (const invalid of [0, -1, 1.5, Infinity, NaN]) assert.deepEqual(plan(old, inventory, new Set(), new Set(), invalid).files, [], 'invalid budgets cannot start an unbounded run');
+
+  // Render the actual header: the second batch must not expose its local 1/50,
+  // and the cumulative counter must survive the idle gap between batches.
+  const { DashboardHeader } = await server.ssrLoadModule('/src/components/DashboardHeader.tsx');
+  const header = overrides => renderToStaticMarkup(createElement(DashboardHeader, {
+    online: true, installApp: null,
+    library: { accounts: [{ code: 'PLAYER#0' }], isDemo: true, folders: [], records: [],
+      folderIssues: [], failedReplayCount: 0, syncSkipped: null, needsStatsRefresh: true,
+      syncing: null, ...overrides },
+  }));
+  assert.match(header({ upgradingStats: true, visibleStatsProgress: { done: 51, total: 207 },
+    syncing: { done: 1, total: 50, pass: 'full' } }), /Updating stats · 51\/207/);
+  assert.match(header({ upgradingStats: false, visibleStatsProgress: { done: 50, total: 207 } }), /Updating stats · 50\/207/);
+  assert.match(header({ upgradingStats: true, visibleStatsProgress: null }), /Updating stats…/,
+    'a queued explicit retry cannot briefly blank the active status');
+  assert.match(header({ syncing: { done: 3, total: 12, pass: 'full' } }), /Parsing replays · 3\/12/,
+    'ordinary imports still show their own progress');
+  assert.match(header({ statsUpgradeBlocked: true }), /Saved-stat update paused/);
 
   // Exercise the actual pipeline's new background budget and trusted-success
   // optimization. The existing replay-retry verifier covers durable failure,
