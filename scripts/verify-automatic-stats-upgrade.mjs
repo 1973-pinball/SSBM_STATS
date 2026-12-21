@@ -9,10 +9,15 @@ const server = await createServer({ configFile: false, envDir: false,
   server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: 'custom',
   optimizeDeps: { noDiscovery: true, include: [] } });
 try {
-  const { createStatsUpgradeInventory, planAutomaticStatsUpgrade, statsUpgradeAttemptKey } =
+  const { createStatsUpgradeInventory, planAutomaticStatsUpgrade, statsUpgradeAttemptKey, automaticStatsWorkerLimit } =
     await server.ssrLoadModule('/src/lib/automaticStatsUpgrade.ts');
   const { CURRENT_STATS_VERSION } = await server.ssrLoadModule('/src/lib/types.ts');
   const { dedupeRecords } = await server.ssrLoadModule('/src/lib/dedupe.ts');
+  assert.equal(automaticStatsWorkerLimit(), 2, 'unknown capabilities retain the conservative budget');
+  for (const cores of [2, 4, 6]) assert.equal(automaticStatsWorkerLimit(cores, 16), 2, 'smaller CPUs retain dashboard headroom');
+  for (const memory of [2, 4]) assert.equal(automaticStatsWorkerLimit(16, memory), 2, 'reported low memory overrides a large CPU');
+  assert.equal(automaticStatsWorkerLimit(8, 8), 4);
+  assert.equal(automaticStatsWorkerLimit(16), 4, 'capable CPUs can accelerate when the browser withholds memory');
   const record = (n, version = 6, extras = {}) => ({
     id: `replays/${n}.slp|100|200`, path: `replays/${n}.slp`, statsVersion: version,
     playedAt: new Date(Date.UTC(2026, 0, 1, 0, 0, n)).toISOString(), durationFrames: 3600,
@@ -158,7 +163,7 @@ try {
   // abort, and transaction rollback semantics with the same real DB helpers.
   const { db } = await server.ssrLoadModule('/src/lib/db.ts');
   const { runParsePipeline } = await server.ssrLoadModule('/src/lib/pool.ts');
-  const originals = [record(600, 9), record(601, 8)];
+  const originals = [record(600, 9), record(601, 8), record(603, 9), record(604, 8)];
   const failure = record(602, 9, { playedAt: null, parseError: 'cached failure' });
   const saved = [{ id: 1, records: structuredClone([...originals, failure]) }];
   const seen = new Set([...originals, failure].map(rec => rec.id));
@@ -186,9 +191,15 @@ try {
   try {
     const pipelineFiles = originals.map(rec => ({ ...file(rec), file: new File([new Uint8Array(100)], rec.path, { lastModified: 200 }) }));
     const trusted = createStatsUpgradeInventory(pipelineFiles, originals).successfulFileIds;
-    await runParsePipeline(pipelineFiles, () => {}, undefined, { forceIds: new Set(originals.map(rec => rec.id)), knownSuccessfulIds: trusted, maxWorkers: 2 });
-    assert.equal(created, 2); assert.equal(peak, 2); assert.equal(active, 0, 'background workers are capped and cleaned up');
-    assert.deepEqual(parsedIds.sort(), originals.map(rec => rec.id).sort());
+    for (const [cores, memory, expectedWorkers] of [[1, 4, 1], [16, 4, 2], [16, 16, 4]]) {
+      Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { hardwareConcurrency: cores, deviceMemory: memory } });
+      created = 0; peak = 0; parsedIds.length = 0;
+      await runParsePipeline(pipelineFiles, () => {}, undefined, { forceIds: new Set(originals.map(rec => rec.id)),
+        knownSuccessfulIds: trusted, maxWorkers: automaticStatsWorkerLimit(cores, memory) });
+      assert.equal(created, expectedWorkers); assert.equal(peak, expectedWorkers);
+      assert.equal(active, 0, 'background workers are capped and cleaned up on every hardware tier');
+      assert.deepEqual(parsedIds.sort(), originals.map(rec => rec.id).sort(), 'each budget processes every game exactly once');
+    }
     assert.equal(cacheReads, 0, 'proven successful cached slots do not rescan the full packed library each batch');
     const oldAndNew = saved.flatMap(pack => pack.records);
     assert.ok(originals.every(rec => oldAndNew.some(row => row.id === rec.id && row.statsVersion === rec.statsVersion)), 'forced upgrades retain old usable rows until replacement is durable');
@@ -196,12 +207,12 @@ try {
     await runParsePipeline([{ ...file(failure), file: new File([new Uint8Array(100)], failure.path, { lastModified: 200 }) }], () => {}, undefined,
       { forceIds: new Set([failure.id]), knownSuccessfulIds: trusted, maxWorkers: 2 });
     assert.equal(cacheReads, 1, 'unproven force IDs retain the real failure-only lookup');
-    assert.equal(created, 2, 'a cached failure cannot be retried through the optimization');
+    assert.equal(created, 4, 'a cached failure cannot be retried through the optimization');
   } finally {
     globalThis.Worker = originalWorker;
     if (navigatorDescriptor) Object.defineProperty(globalThis, 'navigator', navigatorDescriptor);
     else delete globalThis.navigator;
   }
 
-  console.log('Automatic stats upgrades passed: bounded whole-library/teams planning, restart/late arrivals, current/future exclusions, alias/missing guards, two-worker budget, preserved saved versions, and trusted-cache/failure boundaries.');
+  console.log('Automatic stats upgrades passed: whole-queue progress and header rendering, restart/late arrivals, current/future exclusions, alias/missing guards, adaptive worker budgets, preserved saved versions, and trusted-cache/failure boundaries.');
 } finally { await server.close(); }

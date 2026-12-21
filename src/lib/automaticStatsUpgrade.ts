@@ -4,6 +4,15 @@ import type { DiscoveredFile } from "./pool";
 import { CURRENT_STATS_VERSION, hasFullStats, needsParserRepair, needsStatsRepair, type GameRecord } from "./types";
 
 export const AUTOMATIC_STATS_BATCH_SIZE = 50;
+export const AUTOMATIC_STATS_BATCH_DELAY_MS = 150;
+
+/** Leave CPU headroom for the dashboard. Four workers improved a local
+ * 46-replay batch from 4.57s to 3.16s; six added little. Keep low-memory and
+ * smaller machines conservative, including browsers without a core count. */
+export function automaticStatsWorkerLimit(cores = 4, memoryGb?: number): number {
+  return cores >= 8 && (memoryGb === undefined || memoryGb >= 8) ? 4 : 2;
+}
+
 export const statsUpgradeAttemptKey = (record: GameRecord) => JSON.stringify([interactionAnalysisAttemptKey(record), CURRENT_STATS_VERSION]);
 
 export interface StatsUpgradeInventory {

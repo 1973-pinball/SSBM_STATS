@@ -17,7 +17,7 @@ import { generateDemoRecords, DEMO_ACCOUNTS } from "./demo";
 import { createImportReport, type ReplayImportReport } from "./importReport";
 import { interactionAnalysisFeedback } from "./interactionAnalysisReport";
 import { automaticInteractionTargets, interactionAnalysisAttemptKey, matchInteractionAnalysisFiles } from "./automaticInteractionAnalysis";
-import { automaticStatsUpgradeRecords, createStatsUpgradeInventory, needsAutomaticStatsUpgrade, planAutomaticStatsUpgrade, statsUpgradeAttemptKey, type StatsUpgradeInventory } from "./automaticStatsUpgrade";
+import { AUTOMATIC_STATS_BATCH_DELAY_MS, automaticStatsUpgradeRecords, automaticStatsWorkerLimit, createStatsUpgradeInventory, needsAutomaticStatsUpgrade, planAutomaticStatsUpgrade, statsUpgradeAttemptKey, type StatsUpgradeInventory } from "./automaticStatsUpgrade";
 import { cloudEnabled, currentSession, signInWithGoogle } from "./supabase";
 import { pullMyAccounts, restoreCloudRecords } from "./cloudSync";
 
@@ -715,7 +715,8 @@ export function useReplayLibrary(showAccounts: boolean) {
         setSyncing(progress);
         setStatsUpgradeProgress({ done: processed + progress.done + progress.skippedCached, total });
       }, controller.signal, {
-        forceIds: new Set(plan.files.map(file => file.id)), maxWorkers: 2,
+        forceIds: new Set(plan.files.map(file => file.id)),
+        maxWorkers: automaticStatsWorkerLimit(navigator.hardwareConcurrency, navigator.deviceMemory),
         knownSuccessfulIds: inventory.successfulFileIds,
         onParsedRecord: record => { if (active()) outcomes.push(record); },
       });
@@ -1043,7 +1044,7 @@ export function useReplayLibrary(showAccounts: boolean) {
     const timer = window.setTimeout(() => {
       if (statsUpgradeInventory.current !== inventory || pendingFileSelections.current.length) return;
       void upgradeSavedStats(statsUpgradePlan, inventory);
-    }, 600);
+    }, AUTOMATIC_STATS_BATCH_DELAY_MS);
     return () => window.clearTimeout(timer);
   }, [phase, isDemo, busy, pickingFolder, pageVisible, cloudRestoring, hasPreviews, statsUpgradePlan, upgradeSavedStats]);
   useEffect(() => {
