@@ -4,6 +4,15 @@ import type { DiscoveredFile } from "./pool";
 import { CURRENT_STATS_VERSION, hasFullStats, needsParserRepair, needsStatsRepair, type GameRecord } from "./types";
 
 export const AUTOMATIC_STATS_BATCH_SIZE = 50;
+export const AUTOMATIC_STATS_BATCH_DELAY_MS = 150;
+
+/** Leave CPU headroom for the dashboard. Four workers improved a local
+ * 46-replay batch from 4.57s to 3.16s; six added little. Keep low-memory and
+ * smaller machines conservative, including browsers without a core count. */
+export function automaticStatsWorkerLimit(cores = 4, memoryGb?: number): number {
+  return cores >= 8 && (memoryGb === undefined || memoryGb >= 8) ? 4 : 2;
+}
+
 export const statsUpgradeAttemptKey = (record: GameRecord) => JSON.stringify([interactionAnalysisAttemptKey(record), CURRENT_STATS_VERSION]);
 
 export interface StatsUpgradeInventory {
@@ -53,9 +62,10 @@ export function planAutomaticStatsUpgrade(
   attempted: ReadonlySet<string>,
   unavailable: ReadonlySet<string>,
   limit = AUTOMATIC_STATS_BATCH_SIZE,
-): { targets: GameRecord[]; files: DiscoveredFile[]; missingKeys: string[] } {
+): { targets: GameRecord[]; files: DiscoveredFile[]; missingKeys: string[]; pendingCount: number } {
   const targets: GameRecord[] = [], files: DiscoveredFile[] = [], missingKeys: string[] = [];
-  if (!Number.isInteger(limit) || limit <= 0) return { targets, files, missingKeys };
+  let pendingCount = 0;
+  if (!Number.isInteger(limit) || limit <= 0) return { targets, files, missingKeys, pendingCount };
   const candidates = automaticStatsUpgradeRecords(records);
   const reservedIds = new Map<string, string | null>();
   for (const record of records) {
@@ -64,7 +74,7 @@ export function planAutomaticStatsUpgrade(
     reservedIds.set(record.id, previous === undefined || previous === identity ? identity : null);
   }
   const selectedGames = new Set<string>(), usedFiles = new Set<string>();
-  for (let index = candidates.length - 1; index >= 0 && files.length < limit; index--) {
+  for (let index = candidates.length - 1; index >= 0; index--) {
     const record = candidates[index]!;
     const key = statsUpgradeAttemptKey(record), identity = gameKey(record);
     if (attempted.has(key) || unavailable.has(key) || selectedGames.has(identity)) continue;
@@ -72,7 +82,11 @@ export function planAutomaticStatsUpgrade(
     const exact = inventory.filesById.get(record.id), alias = inventory.filesByGame.get(identity);
     const file = exact ?? (alias && (!reservedIds.has(alias.id) || reservedIds.get(alias.id) === identity) ? alias : undefined);
     if (!file || usedFiles.has(file.id)) { missingKeys.push(key); continue; }
-    usedFiles.add(file.id); targets.push(record); files.push(file);
+    usedFiles.add(file.id);
+    pendingCount++;
+    // Count the full accessible queue for progress, but retain only one small
+    // batch for dispatch. Missing files must not inflate a reachable total.
+    if (files.length < limit) { targets.push(record); files.push(file); }
   }
-  return { targets, files, missingKeys };
+  return { targets, files, missingKeys, pendingCount };
 }

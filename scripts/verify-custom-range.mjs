@@ -7,7 +7,7 @@ const server = await createServer({ configFile: false, envDir: false,
   server: { middlewareMode: true, hmr: false }, appType: "custom", optimizeDeps: { noDiscovery: true, include: [] } });
 const previousTimezone = process.env.TZ;
 try {
-  const { applyFilters, applyTeamFilters, customRangeError, overview, statCardData } = await server.ssrLoadModule("/src/lib/stats.ts");
+  const { applyFilters, applyTeamFilters, customRangeError, overview, statCardData, gamesPerWeek, resolveGames } = await server.ssrLoadModule("/src/lib/stats.ts");
   const { DEFAULT_FILTERS } = await server.ssrLoadModule("/src/lib/types.ts");
   const makeGame = (id, date, characterId = 9) => ({
     rec: { id, stageId: 31, gameType: "direct", durationFrames: 3600 },
@@ -22,6 +22,24 @@ try {
   // DST days. Repeat outside the US so no UTC or fixed-offset assumption slips in.
   for (const timezone of ["America/New_York", "UTC", "Pacific/Auckland"]) {
     process.env.TZ = timezone;
+    for (const weekDates of [
+      ["2026-03-01", "2026-03-08", "2026-03-15", "2026-03-22"],
+      ["2026-10-25", "2026-11-01", "2026-11-08", "2026-11-15"],
+      ["2026-12-27", "2027-01-03", "2027-01-10", "2027-01-17"],
+    ]) {
+      const first = makeGame("first", new Date(`${weekDates[0]}T12:00:00`));
+      const last = makeGame("last", new Date(`${weekDates.at(-1)}T12:00:00`));
+      assert.deepEqual(gamesPerWeek([last, first, first, makeGame("undated", null)]),
+        weekDates.map((week, index) => ({ week, games: index === 0 ? 2 : index === 3 ? 1 : 0 })),
+        `${timezone}: zero-game weeks remain visible across DST and year boundaries, with unsorted input`);
+      assert.deepEqual(gamesPerWeek([first]), [{ week: weekDates[0], games: 1 }],
+        "one dated week has no invented leading or trailing history");
+    }
+    assert.deepEqual(gamesPerWeek([
+      makeGame("saturday", new Date(2026, 2, 7, 23, 59, 59)),
+      makeGame("sunday", new Date(2026, 2, 8, 0)),
+    ]), [{ week: "2026-03-01", games: 1 }, { week: "2026-03-08", games: 1 }],
+    `${timezone}: weekly buckets still begin on local Sunday`);
     for (const [month, day] of [[3, 8], [11, 1]]) {
       const dayString = `2026-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
       const games = [
@@ -61,6 +79,15 @@ try {
   assert.deepEqual(card.secondaryChar, { id: 2, games: 2 });
   assert.equal(statCardData(applyFilters(cardGames, { ...DEFAULT_FILTERS, myCharacter: 9 })).secondaryChar, null, "one-character view has no invented secondary");
   assert.equal(statCardData([]).secondaryChar, null);
+  assert.deepEqual(gamesPerWeek([]), []);
+  assert.deepEqual(gamesPerWeek([makeGame("undated", null), makeGame("invalid", new Date("invalid"))]), [],
+    "no calendar weeks are invented without valid dated games");
+  const { generateDemoRecords, DEMO_ACCOUNTS } = await server.ssrLoadModule("/src/lib/demo.ts");
+  const demoGames = resolveGames(generateDemoRecords(), new Set(DEMO_ACCOUNTS.map(account => account.code)));
+  const demoWeeks = gamesPerWeek(demoGames);
+  assert.ok(demoWeeks.length > 1, "demo weekly chart retains its history");
+  assert.equal(demoWeeks.reduce((sum, week) => sum + week.games, 0), demoGames.filter(game => game.date).length,
+    "filling gaps preserves every dated demo game exactly once");
   const { FilterBar } = await server.ssrLoadModule("/src/components/FilterBar.tsx");
   const teamGames = [2, 20, 15, 15, 15].map((character, i) => asTeam(makeGame(`team-${i}`, null, character)));
   const characterOptions = (format) => {
@@ -84,7 +111,7 @@ try {
   };
   assert.deepEqual(characterOptions("singles"), ["Any character", "Marth", "Fox", "Jigglypuff"]);
   assert.deepEqual(characterOptions("teams"), ["Any character", "Jigglypuff", "Falco", "Fox"]);
-  console.log("Custom date ranges, player-card secondary, filter visibility, and character dropdown order verified.");
+  console.log("Custom date ranges, zero-game calendar weeks, player-card secondary, filter visibility, and character dropdown order verified.");
 } finally {
   if (previousTimezone === undefined) delete process.env.TZ;
   else process.env.TZ = previousTimezone;

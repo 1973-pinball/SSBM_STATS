@@ -17,7 +17,7 @@ import { generateDemoRecords, DEMO_ACCOUNTS } from "./demo";
 import { createImportReport, type ReplayImportReport } from "./importReport";
 import { interactionAnalysisFeedback } from "./interactionAnalysisReport";
 import { automaticInteractionTargets, interactionAnalysisAttemptKey, matchInteractionAnalysisFiles } from "./automaticInteractionAnalysis";
-import { automaticStatsUpgradeRecords, createStatsUpgradeInventory, needsAutomaticStatsUpgrade, planAutomaticStatsUpgrade, statsUpgradeAttemptKey, type StatsUpgradeInventory } from "./automaticStatsUpgrade";
+import { AUTOMATIC_STATS_BATCH_DELAY_MS, automaticStatsUpgradeRecords, automaticStatsWorkerLimit, createStatsUpgradeInventory, needsAutomaticStatsUpgrade, planAutomaticStatsUpgrade, statsUpgradeAttemptKey, type StatsUpgradeInventory } from "./automaticStatsUpgrade";
 import { cloudEnabled, currentSession, signInWithGoogle } from "./supabase";
 import { pullMyAccounts, restoreCloudRecords } from "./cloudSync";
 
@@ -95,6 +95,8 @@ export function useReplayLibrary(showAccounts: boolean) {
   const statsUpgradeInventory = useRef<StatsUpgradeInventory | null>(null);
   const [statsInventory, setStatsInventory] = useState<StatsUpgradeInventory | null>(null);
   const [upgradingStats, setUpgradingStats] = useState(false);
+  const statsUpgradeProcessed = useRef(0);
+  const [statsUpgradeProgress, setStatsUpgradeProgress] = useState<{ done: number; total: number } | null>(null);
   const [statsUpgradeBlocked, setStatsUpgradeBlocked] = useState(false);
   const [pageVisible, setPageVisible] = useState(() => document.visibilityState === "visible");
   const recordsRef = useRef(records);
@@ -142,6 +144,8 @@ export function useReplayLibrary(showAccounts: boolean) {
   const retryAutomaticStats = useCallback(() => {
     automaticStatsAttempts.current.clear();
     unavailableStatsFiles.current.clear();
+    statsUpgradeProcessed.current = 0;
+    setStatsUpgradeProgress(null);
     setStatsUpgradeBlocked(false);
   }, []);
 
@@ -696,7 +700,10 @@ export function useReplayLibrary(showAccounts: boolean) {
       automaticStatsAttempts.current.add(statsUpgradeAttemptKey(record));
       autoInteractionAttempts.current.add(interactionAnalysisAttemptKey(record));
     }
+    const processed = statsUpgradeProcessed.current;
+    const total = processed + plan.pendingCount;
     setUpgradingStats(true);
+    setStatsUpgradeProgress({ done: processed, total });
     setSyncing({ pass: "full", total: plan.files.length, done: 0, skippedCached: 0, failed: 0, unreadable: 0, deferred: 0 });
     const outcomes: GameRecord[] = [];
     const tally: { last: ParseProgress | null } = { last: null };
@@ -706,8 +713,10 @@ export function useReplayLibrary(showAccounts: boolean) {
         if (!active()) return;
         tally.last = progress;
         setSyncing(progress);
+        setStatsUpgradeProgress({ done: processed + progress.done + progress.skippedCached, total });
       }, controller.signal, {
-        forceIds: new Set(plan.files.map(file => file.id)), maxWorkers: 2,
+        forceIds: new Set(plan.files.map(file => file.id)),
+        maxWorkers: automaticStatsWorkerLimit(navigator.hardwareConcurrency, navigator.deviceMemory),
         knownSuccessfulIds: inventory.successfulFileIds,
         onParsedRecord: record => { if (active()) outcomes.push(record); },
       });
@@ -715,6 +724,10 @@ export function useReplayLibrary(showAccounts: boolean) {
       // Pipeline success means all buffered writes committed. Merge rather than
       // replacing state: older cloud-only rows may not exist in IndexedDB yet.
       appendRecords(outcomes);
+      // Progress counts processed games, including skipped/unreadable files;
+      // saved-stat coverage and the skip notice still report those separately.
+      statsUpgradeProcessed.current = processed + plan.files.length;
+      setStatsUpgradeProgress({ done: statsUpgradeProcessed.current, total });
       const done = tally.last;
       setSyncSkipped(done && done.failed + done.unreadable + done.deferred > 0
         ? { failed: done.failed, unreadable: done.unreadable, deferred: done.deferred } : null);
@@ -1007,6 +1020,12 @@ export function useReplayLibrary(showAccounts: boolean) {
   const statsUpgradePlan = useMemo(() => !busy && !statsUpgradeBlocked && statsInventory
     ? planAutomaticStatsUpgrade(records, statsInventory, automaticStatsAttempts.current, unavailableStatsFiles.current)
     : null, [records, statsInventory, busy, statsUpgradeBlocked]);
+  // Keep one cumulative counter through the pauses between batches. Recompute
+  // queued work after cloud updates or scans without recounting processed games.
+  const visibleStatsProgress = upgradingStats ? statsUpgradeProgress
+    : !busy && !statsUpgradeBlocked && statsUpgradePlan?.pendingCount
+      ? { done: statsUpgradeProcessed.current, total: statsUpgradeProcessed.current + statsUpgradePlan.pendingCount }
+      : null;
   useEffect(() => {
     if (phase !== "dashboard" || busy || pickingFolder || scanBusy.current) return;
     const selection = pendingFileSelections.current.shift();
@@ -1025,7 +1044,7 @@ export function useReplayLibrary(showAccounts: boolean) {
     const timer = window.setTimeout(() => {
       if (statsUpgradeInventory.current !== inventory || pendingFileSelections.current.length) return;
       void upgradeSavedStats(statsUpgradePlan, inventory);
-    }, 600);
+    }, AUTOMATIC_STATS_BATCH_DELAY_MS);
     return () => window.clearTimeout(timer);
   }, [phase, isDemo, busy, pickingFolder, pageVisible, cloudRestoring, hasPreviews, statsUpgradePlan, upgradeSavedStats]);
   useEffect(() => {
@@ -1061,7 +1080,7 @@ export function useReplayLibrary(showAccounts: boolean) {
   return {
     phase, records, accounts, filters, setFilters, isDemo, progress, syncing, busy,
     folders, folderPermission, folderIssues, pickingFolder, supportsFsAccess,
-    needsFolder, needsStatsRefresh, statsUpgradeRemaining, upgradingStats, statsUpgradeBlocked,
+    needsFolder, needsStatsRefresh, statsUpgradeRemaining, upgradingStats, statsUpgradeBlocked, visibleStatsProgress,
     hasStatsUpgradeFiles: Boolean(statsUpgradePlan?.files.length),
     hasStatsInventory: statsInventory !== null, lastScanLabel,
     failedReplayCount, syncSkipped, importReport, dismissImportReport: () => setImportReport(null),
