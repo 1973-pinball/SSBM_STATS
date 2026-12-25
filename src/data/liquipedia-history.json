@@ -1862,6 +1862,22 @@
       "winner": "Zain",
       "runnerUp": "Joshman",
       "tier": "major"
+    },
+    {
+      "name": "Port Priority DX",
+      "year": 2026,
+      "date": "2026-11-15",
+      "winner": "Cody Schwab",
+      "runnerUp": "Zain",
+      "tier": "supermajor"
+    },
+    {
+      "name": "Blitz Box",
+      "year": 2026,
+      "date": "2026-12-20",
+      "winner": "Zain",
+      "runnerUp": "moky",
+      "tier": "major"
     }
   ],
   "editions": [
@@ -10224,5 +10240,5 @@
       ]
     }
   },
-  "asOf": "2026-11-03"
+  "asOf": "2026-12-21"
 }
